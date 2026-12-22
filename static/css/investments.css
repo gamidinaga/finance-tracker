@@ -1,0 +1,86 @@
+/* Investments & Protection Module Styles (Extends style.css & dashboard.css) */
+.inv-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 960px) {
+    .inv-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.dynamic-section-box {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 8px;
+    background-color: #f8fafc;
+    border: 1px dashed #94a3b8;
+}
+
+.dynamic-section-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #0369a1;
+    margin-bottom: 12px;
+}
+
+.inv-actions {
+    margin-top: 18px;
+}
+
+.pill-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
+.preview-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.preview-status-badge {
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.status-active {
+    color: #16a34a;
+}
+
+.status-paused {
+    color: #d97706;
+}
+
+.status-closed {
+    color: #dc2626;
+}
+
+.preview-card-title {
+    font-size: 1.05rem;
+    color: #0f172a;
+    margin-top: 4px;
+}
+
+.preview-card-ref {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.preview-progress-track {
+    margin: 6px 0;
+}
+
+.preview-progress-fill {
+    background: linear-gradient(90deg, #0284c7, #0d9488);
+}

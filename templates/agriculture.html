@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Agriculture{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/agriculture.css') }}?v=9">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/agriculture.js') }}?v=9"></script>
+{% endblock %}
+
+{% block content %}
+<main class="agriculture-page">
+    <section class="card agriculture-season-panel" aria-labelledby="agricultureTitle">
+        <div class="agriculture-current">
+            <span class="agriculture-current-label">CURRENT SEASON</span>
+            <h2 id="agricultureTitle">No current season set</h2>
+            <p id="agricultureCurrentSubtitle" class="agriculture-muted">Your active season will appear here after it is set up.</p>
+            <div class="agriculture-season-meta">
+                <span id="agricultureCurrentStatus" class="agriculture-status">Status: Not configured</span>
+                <span class="agriculture-meta-note">Current season is separate from the historical view.</span>
+            </div>
+        </div>
+
+        <div class="agriculture-season-selectors" aria-label="Choose season records to view">
+            <label for="agricultureYearSelect">
+                Year
+                <select id="agricultureYearSelect">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == current_year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label for="agricultureSeasonSelect">
+                Season
+                <select id="agricultureSeasonSelect">
+                    <option value="kharif" selected>Kharif (Monsoon)</option>
+                    <option value="rabi">Rabi (Winter)</option>
+                    <option value="zaid">Zaid (Summer)</option>
+                </select>
+            </label>
+        </div>
+    </section>
+
+    <section class="card agriculture-yearly-preview" aria-labelledby="agricultureYearlyPreviewTitle">
+        <header class="agriculture-yearly-preview-heading">
+            <div>
+                <span class="agriculture-current-label">YEARLY OVERVIEW</span>
+                <h2 id="agricultureYearlyPreviewTitle">2026 Agriculture Summary</h2>
+                <p class="agriculture-muted">All seasons · All agriculture lands</p>
+            </div>
+            <button id="agricultureYearSummaryOpen" class="btn btn-primary" type="button">
+                View yearly details
+            </button>
+        </header>
+        <div class="agriculture-yearly-preview-metrics" aria-label="Annual expenses and earnings">
+            <article class="agriculture-yearly-preview-metric">
+                <span>Total expenses</span>
+                <strong id="agricultureYearPreviewExpenses">Loading...</strong>
+            </article>
+            <article class="agriculture-yearly-preview-metric">
+                <span>Gross earnings</span>
+                <strong id="agricultureYearPreviewGross">Loading...</strong>
+            </article>
+            <article class="agriculture-yearly-preview-metric agriculture-yearly-preview-net">
+                <span>Net earnings</span>
+                <strong id="agricultureYearPreviewNet">Loading...</strong>
+            </article>
+        </div>
+        <p id="agricultureYearSummaryFeedback" class="agriculture-land-feedback" role="status" aria-live="polite"></p>
+    </section>
+
+    <details id="agricultureLandsSection" class="card agriculture-disclosure-panel agriculture-lands-panel">
+        <summary class="agriculture-disclosure-toggle">
+            <span>
+                <span class="agriculture-current-label">SECTION 2</span>
+                <h3 id="agricultureLandsTitle">My Farm Lands</h3>
+            </span>
+            <span class="agriculture-toggle-arrow" aria-hidden="true"></span>
+        </summary>
+
+        <div class="agriculture-disclosure-content">
+            <p class="agriculture-muted">Manage agriculture lands here; this list is separate from the Lands module.</p>
+
+            <form id="agricultureLandForm" class="agriculture-land-form">
+                <input id="agricultureLandEditId" type="hidden">
+                <label>
+                    Land name
+                    <input id="agricultureLandName" name="name" type="text" maxlength="80" placeholder="e.g. North Paddy Field" required>
+                </label>
+                <label>
+                    How acquired
+                    <select id="agricultureLandAcquisitionType" name="acquisition_type" required>
+                        <option value="" selected disabled>Choose one</option>
+                        <option value="Inherited">Inherited</option>
+                        <option value="Purchased by me">Purchased by me</option>
+                    </select>
+                </label>
+                <label>
+                    Area (acres)
+                    <input id="agricultureLandArea" name="area_acres" type="number" min="0.01" step="0.01" placeholder="e.g. 2.50" required>
+                </label>
+                <label>
+                    Location (optional)
+                    <input id="agricultureLandLocation" name="location" type="text" maxlength="120" placeholder="Village or area">
+                </label>
+                <div class="agriculture-land-form-actions">
+                    <button id="agricultureLandSaveButton" class="btn btn-primary" type="submit">Add Land</button>
+                    <button id="agricultureLandCancelButton" class="btn btn-secondary" type="button" hidden>Cancel</button>
+                </div>
+            </form>
+            <p id="agricultureLandFeedback" class="agriculture-land-feedback" role="status" aria-live="polite"></p>
+
+            <div class="table-wrapper">
+                <table class="agriculture-lands-table">
+                    <thead>
+                        <tr>
+                            <th>Land ID</th>
+                            <th>Land name</th>
+                            <th>How acquired</th>
+                            <th>Area (acres)</th>
+                            <th>Location</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agricultureLandsTableBody">
+                        <tr><td colspan="6" class="agriculture-empty-state">Loading agriculture lands…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+    <details id="agricultureRecordsSection" class="card agriculture-disclosure-panel agriculture-records-panel" open>
+        <summary class="agriculture-disclosure-toggle">
+            <span>
+                <span class="agriculture-current-label">SECTION 3</span>
+                <h3 id="agricultureRecordsTitle">Kharif {{ current_year }} · Records across all lands</h3>
+            </span>
+            <span class="agriculture-toggle-arrow" aria-hidden="true"></span>
+        </summary>
+
+        <div class="agriculture-disclosure-content">
+            <div class="agriculture-records-heading">
+                <p class="agriculture-muted">
+                    Add a dated expense or earning for a land. Records are saved to the selected year and season.
+                </p>
+            </div>
+
+            <form id="agricultureActivityForm" class="agriculture-activity-form">
+                <label>
+                    Activity date
+                    <input id="agricultureActivityDate" name="date" type="date" required>
+                </label>
+                <label>
+                    Land
+                    <select id="agricultureActivityLand" name="land_id" required>
+                        <option value="" selected disabled>Select a land</option>
+                    </select>
+                </label>
+                <label>
+                    Record type
+                    <select id="agricultureActivityType" name="type" required>
+                        <option value="Expense" selected>Expense</option>
+                        <option value="Earning">Earning</option>
+                    </select>
+                </label>
+                <label>
+                    Activity / details
+                    <input id="agricultureActivityDetails" name="details" type="text" maxlength="250" placeholder="e.g. Fertilizer application" required>
+                </label>
+                <label>
+                    Amount (INR)
+                    <input id="agricultureActivityAmount" name="amount_inr" type="number" min="0.01" step="0.01" placeholder="e.g. 1500" required>
+                </label>
+                <div class="agriculture-activity-form-actions">
+                    <button id="agricultureActivitySaveButton" class="btn btn-primary" type="submit">Save Record</button>
+                </div>
+            </form>
+            <p id="agricultureActivityFeedback" class="agriculture-land-feedback" role="status" aria-live="polite"></p>
+
+            <div class="table-wrapper">
+                <table class="agriculture-records-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Land</th>
+                            <th>Type</th>
+                            <th>Activity / item</th>
+                            <th>Expense (INR)</th>
+                            <th>Earning (INR)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agricultureActivitiesTableBody">
+                        <tr><td colspan="6" class="agriculture-empty-state">Loading activity records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+    <details id="agricultureSettlementSection" class="card agriculture-disclosure-panel agriculture-settlement-panel" open>
+        <summary class="agriculture-disclosure-toggle">
+            <span>
+                <span class="agriculture-current-label">SECTION 4</span>
+                <h3>Harvest &amp; Season Settlement</h3>
+                <span id="agricultureSettlementSeason" class="agriculture-settlement-season">Kharif {{ current_year }}</span>
+            </span>
+            <span class="agriculture-toggle-arrow" aria-hidden="true"></span>
+        </summary>
+
+        <div class="agriculture-disclosure-content agriculture-settlement-content">
+            <p class="agriculture-muted">
+                Harvest sales are calculated from quantity × rate. Expenses and other earnings come from Section 3.
+            </p>
+
+            <div class="agriculture-settlement-summary" aria-label="Selected season financial totals">
+                <article class="agriculture-settlement-metric">
+                    <span>Total expenses</span>
+                    <strong id="agricultureTotalExpenses">₹0.00</strong>
+                    <small>From Section 3</small>
+                </article>
+                <article class="agriculture-settlement-metric">
+                    <span>Harvest gross</span>
+                    <strong id="agricultureHarvestGross">₹0.00</strong>
+                    <small>Calculated from harvest sales</small>
+                </article>
+                <article class="agriculture-settlement-metric">
+                    <span>Other earnings</span>
+                    <strong id="agricultureOtherEarnings">₹0.00</strong>
+                    <small>Earning records from Section 3</small>
+                </article>
+                <article class="agriculture-settlement-metric">
+                    <span>Gross earnings</span>
+                    <strong id="agricultureGrossEarnings">₹0.00</strong>
+                    <small>Harvest + other earnings</small>
+                </article>
+                <article class="agriculture-settlement-metric agriculture-net-metric">
+                    <span>Net earnings</span>
+                    <strong id="agricultureNetEarnings">₹0.00</strong>
+                    <small>Gross earnings − expenses</small>
+                </article>
+            </div>
+
+            <div class="agriculture-settlement-block">
+                <h3>Add harvest sale</h3>
+                <p class="agriculture-muted">Add one entry per land, crop, and sale rate.</p>
+                <form id="agricultureHarvestForm" class="agriculture-harvest-form">
+                    <label>
+                        Sale date
+                        <input id="agricultureHarvestDate" name="date" type="date" required>
+                    </label>
+                    <label>
+                        Land
+                        <select id="agricultureHarvestLand" name="land_id" required>
+                            <option value="" selected disabled>Select a land</option>
+                        </select>
+                    </label>
+                    <label>
+                        Crop
+                        <input id="agricultureHarvestCrop" name="crop_name" type="text" maxlength="100" placeholder="e.g. Paddy" required>
+                    </label>
+                    <label>
+                        Sold as
+                        <select id="agricultureHarvestUnitType" name="unit_type" required>
+                            <option value="Bag" selected>Bag</option>
+                            <option value="Item">Item</option>
+                        </select>
+                    </label>
+                    <label>
+                        Quantity
+                        <input id="agricultureHarvestQuantity" name="quantity" type="number" min="1" step="1" placeholder="e.g. 120" required>
+                    </label>
+                    <label id="agricultureHarvestUnitSizeField">
+                        Weight per bag (kg)
+                        <input id="agricultureHarvestUnitSize" name="unit_size_kg" type="number" min="0.01" step="0.01" value="75" required>
+                    </label>
+                    <label>
+                        Rate per unit (INR)
+                        <input id="agricultureHarvestRate" name="rate_per_unit" type="number" min="0.01" step="0.01" placeholder="e.g. 1850" required>
+                    </label>
+                    <div class="agriculture-harvest-gross-preview">
+                        <span>Calculated gross</span>
+                        <output id="agricultureHarvestGrossPreview">₹0.00</output>
+                    </div>
+                    <div class="agriculture-harvest-form-actions">
+                        <button id="agricultureHarvestSaveButton" class="btn btn-primary" type="submit">Save Harvest Sale</button>
+                    </div>
+                </form>
+                <p id="agricultureHarvestFeedback" class="agriculture-land-feedback" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="agriculture-settlement-block">
+                <h3>Harvest entries</h3>
+                <div class="table-wrapper">
+                    <table class="agriculture-harvest-table">
+                        <thead>
+                            <tr>
+                                <th>Sale date</th>
+                                <th>Land</th>
+                                <th>Crop</th>
+                                <th>Quantity</th>
+                                <th>Unit size</th>
+                                <th>Total yield</th>
+                                <th>Rate / unit</th>
+                                <th>Gross</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agricultureHarvestTableBody">
+                            <tr><td colspan="8" class="agriculture-empty-state">Loading harvest entries...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="agriculture-settlement-block">
+                <h3>Per-land season results</h3>
+                <div class="table-wrapper">
+                    <table class="agriculture-land-summary-table">
+                        <thead>
+                            <tr>
+                                <th>Land</th>
+                                <th>Expenses</th>
+                                <th>Harvest gross</th>
+                                <th>Other earnings</th>
+                                <th>Gross earnings</th>
+                                <th>Net earnings</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agricultureLandSummaryBody">
+                            <tr><td colspan="6" class="agriculture-empty-state">Loading land totals...</td></tr>
+                        </tbody>
+                        <tfoot id="agricultureLandSummaryFooter"></tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <p class="agriculture-settlement-note">
+                Enter crop-sale earnings here, not again as a Section 3 earning. Use Section 3 earnings for other farm income.
+            </p>
+        </div>
+    </details>
+</main>
+
+<dialog id="agricultureYearSummaryDialog" class="agriculture-year-summary-dialog" aria-labelledby="agricultureYearSummaryDialogTitle">
+    <header class="agriculture-year-summary-dialog-header">
+        <div>
+            <span class="agriculture-current-label">ANNUAL REPORT</span>
+            <h2 id="agricultureYearSummaryDialogTitle">2026 Agriculture Summary</h2>
+            <p class="agriculture-muted">Season totals and annual results across all agriculture lands.</p>
+        </div>
+        <div class="agriculture-year-summary-controls">
+            <button id="agricultureYearSummaryMin" class="agriculture-year-summary-control-btn" type="button" title="Minimize" aria-label="Minimize yearly summary">&minus;</button>
+            <button id="agricultureYearSummaryMax" class="agriculture-year-summary-control-btn" type="button" title="Maximize" aria-label="Maximize yearly summary">&#9723;</button>
+            <button id="agricultureYearSummaryClose" class="agriculture-year-summary-close" type="button" title="Close" aria-label="Close yearly summary">&times;</button>
+        </div>
+    </header>
+
+
+    <div class="agriculture-year-summary-dialog-content">
+        <div class="agriculture-year-summary-metrics" aria-label="Annual totals">
+            <article class="agriculture-settlement-metric">
+                <span>Total expenses</span>
+                <strong id="agricultureYearTotalExpenses">Loading...</strong>
+            </article>
+            <article class="agriculture-settlement-metric">
+                <span>Harvest gross</span>
+                <strong id="agricultureYearHarvestGross">Loading...</strong>
+            </article>
+            <article class="agriculture-settlement-metric">
+                <span>Other earnings</span>
+                <strong id="agricultureYearOtherEarnings">Loading...</strong>
+            </article>
+            <article class="agriculture-settlement-metric">
+                <span>Gross earnings</span>
+                <strong id="agricultureYearGrossEarnings">Loading...</strong>
+            </article>
+            <article class="agriculture-settlement-metric agriculture-net-metric">
+                <span>Net earnings</span>
+                <strong id="agricultureYearNetEarnings">Loading...</strong>
+            </article>
+        </div>
+
+        <section class="agriculture-year-summary-block" aria-labelledby="agricultureYearSeasonTotalsTitle">
+            <h3 id="agricultureYearSeasonTotalsTitle">Season-by-season totals</h3>
+            <div class="table-wrapper">
+                <table class="agriculture-year-summary-table">
+                    <thead>
+                        <tr>
+                            <th>Season</th>
+                            <th>Expenses</th>
+                            <th>Harvest gross</th>
+                            <th>Other earnings</th>
+                            <th>Gross earnings</th>
+                            <th>Net earnings</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agricultureYearSeasonTableBody">
+                        <tr><td colspan="6" class="agriculture-empty-state">Loading season totals...</td></tr>
+                    </tbody>
+                    <tfoot id="agricultureYearSeasonTableFooter"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="agriculture-year-summary-block" aria-labelledby="agricultureYearChartTitle">
+            <h3 id="agricultureYearChartTitle">Season comparison</h3>
+            <div class="agriculture-year-chart-legend" aria-label="Chart legend">
+                <span><i class="agriculture-year-chart-swatch expenses"></i>Expenses</span>
+                <span><i class="agriculture-year-chart-swatch gross"></i>Gross earnings</span>
+                <span><i class="agriculture-year-chart-swatch net"></i>Net earnings</span>
+            </div>
+            <div id="agricultureYearChart" class="agriculture-year-chart" aria-label="Season comparison chart"></div>
+        </section>
+
+        <details class="agriculture-year-land-details">
+            <summary>Annual results by land</summary>
+            <div class="table-wrapper">
+                <table class="agriculture-year-summary-table">
+                    <thead>
+                        <tr>
+                            <th>Land</th>
+                            <th>Expenses</th>
+                            <th>Harvest gross</th>
+                            <th>Other earnings</th>
+                            <th>Gross earnings</th>
+                            <th>Net earnings</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agricultureYearLandTableBody">
+                        <tr><td colspan="6" class="agriculture-empty-state">Loading land totals...</td></tr>
+                    </tbody>
+                    <tfoot id="agricultureYearLandTableFooter"></tfoot>
+                </table>
+            </div>
+        </details>
+    </div>
+</dialog>
+{% endblock %}

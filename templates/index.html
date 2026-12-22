@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Daily Expenses{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/expenses.js') }}?v=7"></script>
+{% endblock %}
+
+{% block content %}
+<div class="file-badge period-bar">
+    <div>
+        Active Period: <strong id="currentMonthBadge">Loading...</strong> &nbsp;|&nbsp;
+        Active Storage: <strong id="activeFilePath">Loading...</strong>
+    </div>
+    <div class="period-controls">
+        <label for="expYearSelect" class="period-label">Year:</label>
+        <select id="expYearSelect" class="period-select"></select>
+
+        <label for="expMonthSelect" class="period-label">Month:</label>
+        <select id="expMonthSelect" class="period-select">
+            <option value="January">January</option>
+            <option value="February">February</option>
+            <option value="March">March</option>
+            <option value="April">April</option>
+            <option value="May">May</option>
+            <option value="June">June</option>
+            <option value="July">July</option>
+            <option value="August">August</option>
+            <option value="September">September</option>
+            <option value="October">October</option>
+            <option value="November">November</option>
+            <option value="December">December</option>
+        </select>
+
+        <label for="expCurrencyFilter" class="period-label">View Currency:</label>
+        <select id="expCurrencyFilter" class="period-select">
+            <option value="ALL">All Currencies</option>
+            <option value="MYR" selected>MYR (RM)</option>
+            <option value="INR">INR (₹)</option>
+        </select>
+    </div>
+</div>
+
+
+
+<!-- Module 1: Daily Expense Entry Form -->
+<section class="card">
+    <h2 id="expenseFormTitle">Log Daily Expense</h2>
+    <form id="expenseForm" class="form-grid">
+        <input type="hidden" id="editExpenseDate" value="">
+        <div class="form-group">
+            <label for="expenseDate">Date</label>
+            <input type="date" id="expenseDate" required>
+        </div>
+
+        <div class="form-group">
+            <label for="expenseCategory">Category</label>
+            <select id="expenseCategory" required>
+                {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="expenseAmount">Amount</label>
+            <input type="number" id="expenseAmount" step="0.01" min="0" placeholder="0.00" required>
+        </div>
+
+        <div class="form-group">
+            <label for="expenseCurrency">Currency</label>
+            <select id="expenseCurrency" required>
+                <option value="MYR" selected>MYR (RM)</option>
+                <option value="INR">INR (₹)</option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="saveExpenseBtn" class="btn btn-primary">Save</button>
+            <button type="button" id="clearBtn" class="btn btn-secondary">Clear</button>
+        </div>
+    </form>
+    <div id="feedbackMsg" class="feedback"></div>
+</section>
+
+
+<!-- Monthly Tabular Status -->
+<section class="card">
+    <h2>Monthly Expenses Breakdown</h2>
+    <div class="table-wrapper">
+        <table id="expensesTable">
+            <thead>
+                <tr id="expensesTableHeaderRow">
+                    <th>Date</th>
+                    <th>Currency</th>
+                    {% for cat in categories %}
+                    <th>{{ cat }}</th>
+                    {% endfor %}
+                    <th>Total Amt In Day</th>
+                    <th>Total Aggregated Amt</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="expensesTableBody"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Bottom Trends & Graphs -->
+<section class="charts-grid">
+    <div class="card">
+        <h3>Category Breakdown</h3>
+        <canvas id="categoryDoughnutChart"></canvas>
+    </div>
+    <div class="card">
+        <h3>Daily Spending Trend</h3>
+        <canvas id="dailyTrendBarChart"></canvas>
+    </div>
+</section>
+{% endblock %}

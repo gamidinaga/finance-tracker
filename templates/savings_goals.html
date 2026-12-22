@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Savings Goals & Loan Reminders{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/savings_goals.css') }}?v=20">
+{% endblock %}
+
+{% block content %}
+<div class="file-badge">
+    Savings goals are stored separately. Loan reminders read active loan records without changing them.
+</div>
+
+<section class="card">
+    <div class="table-header-bar">
+        <div>
+            <h2>Loan Due Reminders</h2>
+            <p class="feature-note">Upcoming or overdue payments, plus payments due within seven days. Last Paid is used as the schedule anchor.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="enableNotificationsBtn">Enable browser notifications</button>
+    </div>
+    <div id="reminderStatus" class="feature-status" role="status" aria-live="polite">Loading loan reminders...</div>
+    <div class="table-wrapper">
+        <table id="loanRemindersTable">
+            <thead>
+                <tr>
+                    <th>Loan</th>
+                    <th>Lender</th>
+                    <th>Payment</th>
+                    <th>Monthly EMI (INR)</th>
+                    <th>Last Paid</th>
+                    <th>Next Due</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="loanRemindersBody"></tbody>
+        </table>
+    </div>
+    <div id="loanReminderConfig" class="feature-warning hidden"></div>
+    <p class="feature-note reminder-setup-note">
+        Browser notifications require this page to be open. For Windows alerts when the app is closed, install the daily task using
+        <code>Register_Loan_Reminder_Task.ps1</code>; it runs at 9:00 AM when you are signed in.
+    </p>
+</section>
+
+<section class="card">
+    <h2>Create a Savings Goal</h2>
+    <p class="feature-note">Contributions are tracked separately and do not create or change income or expense records.</p>
+    <form id="goalForm" class="form-grid">
+        <div class="form-group">
+            <label for="goalName">Goal name</label>
+            <input id="goalName" type="text" maxlength="120" placeholder="e.g. Emergency fund" required>
+        </div>
+        <div class="form-group">
+            <label for="goalTarget">Target amount</label>
+            <input id="goalTarget" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+        </div>
+        <div class="form-group">
+            <label for="goalCurrency">Currency</label>
+            <select id="goalCurrency">
+                <option value="MYR" selected>MYR (RM)</option>
+                <option value="INR">INR (₹)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="goalTargetDate">Target date (optional)</label>
+            <input id="goalTargetDate" type="date">
+        </div>
+        <div class="form-actions goal-create-action">
+            <button type="submit" class="btn btn-primary">Create Goal</button>
+        </div>
+    </form>
+    <div id="goalFeedback" class="feedback" role="status" aria-live="polite"></div>
+</section>
+
+<section class="card">
+    <div class="table-header-bar goal-navigation-header">
+        <h2>Your Savings Goals</h2>
+        <div class="goal-navigation-controls" aria-label="Savings goal navigation">
+            <button type="button" class="goal-navigation-button" id="previousGoalButton" aria-label="Previous savings goal" aria-controls="goalsList" disabled>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6"></path>
+                </svg>
+            </button>
+            <span id="goalCount" class="feature-note" aria-live="polite"></span>
+            <button type="button" class="goal-navigation-button" id="nextGoalButton" aria-label="Next savings goal" aria-controls="goalsList" disabled>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div id="currentGoalActions" class="current-goal-actions" role="toolbar" aria-label="Actions for the selected savings goal" hidden>
+        <button type="button" class="btn btn-secondary" id="deleteCurrentGoalButton">Delete</button>
+        <button type="button" class="btn btn-primary" id="editCurrentGoalButton">Edit</button>
+        <button type="button" class="goal-details-toggle" id="toggleCurrentGoalDetailsButton" aria-expanded="false">Show details</button>
+    </div>
+    <div id="goalsList" class="goals-grid"></div>
+    <div id="goalsEmpty" class="feature-status hidden">No savings goals yet. Create one above to get started.</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/savings_goals.js') }}?v=23"></script>
+{% endblock %}

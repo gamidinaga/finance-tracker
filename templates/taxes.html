@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Personal Finance Tracker - Property Taxes{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/loans.css') }}">{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/taxes.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="file-badge">Fixed Master File: <strong id="activeFilePath">Loading...</strong></div>
+
+<section class="card">
+    <div class="table-header-bar">
+        <h2 id="taxFormTitle">Add Property Tax Payment</h2>
+        <div class="form-actions">
+            <button type="submit" form="taxForm" id="saveTaxBtn" class="btn btn-primary">Save Tax</button>
+            <button type="button" id="clearTaxBtn" class="btn btn-secondary">Clear / Cancel</button>
+        </div>
+    </div>
+
+    <form id="taxForm" class="form-grid">
+        <input type="hidden" id="editRecordNo" value="">
+
+        <div class="form-group">
+            <label for="taxPropertyType">Property Type</label>
+            <select id="taxPropertyType" required>
+                {% for ptype in property_tax_types %}
+                <option value="{{ ptype }}">{{ ptype }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="taxProperty">Property (Survey / Door / Name)</label>
+            <input type="text" id="taxProperty" placeholder="e.g., Survey 498-1D or House #12" required>
+        </div>
+
+        <div class="form-group">
+            <label for="taxArea">Area</label>
+            <input type="text" id="taxArea" placeholder="e.g., 1.10 Acres or 1500 Sq.ft">
+        </div>
+
+        <div class="form-group">
+            <label for="taxFromDate">From Date (Optional)</label>
+            <input type="date" id="taxFromDate">
+        </div>
+
+        <div class="form-group">
+            <label for="taxToDate">To Date (Optional)</label>
+            <input type="date" id="taxToDate">
+        </div>
+
+        <div class="form-group">
+            <label for="taxLocation">Location</label>
+            <input type="text" id="taxLocation" placeholder="Village / Town / Mandal">
+        </div>
+
+        <div class="form-group">
+            <label for="taxAmtPaid">Amt Paid (₹ INR · Optional)</label>
+            <input type="number" id="taxAmtPaid" step="0.01" min="0" placeholder="0.00">
+        </div>
+
+        <div class="form-group">
+            <label for="taxDatePaid">Date Paid (Optional)</label>
+            <input type="date" id="taxDatePaid">
+        </div>
+
+
+        <div class="form-group">
+            <label for="taxComments">Comments</label>
+            <input type="text" id="taxComments" placeholder="Receipt No / Remarks">
+        </div>
+
+        <div class="form-group">
+            <label for="taxDueDate">Due Date (Optional)</label>
+            <input type="date" id="taxDueDate">
+        </div>
+
+        <div class="form-group">
+            <label for="taxAssessedAmt">Assessed Amount (₹ Optional)</label>
+            <input type="number" id="taxAssessedAmt" step="0.01" min="0" placeholder="0.00">
+        </div>
+
+        <div class="form-group">
+            <label for="taxPenaltyAmt">Penalty / Interest (₹ Optional)</label>
+            <input type="number" id="taxPenaltyAmt" step="0.01" min="0" placeholder="0.00">
+        </div>
+
+        <div class="form-group">
+            <label for="taxOutstandingAmt">Outstanding Amount (₹ Optional)</label>
+            <input type="number" id="taxOutstandingAmt" step="0.01" min="0" placeholder="Auto-calculated">
+        </div>
+
+        <div class="form-group">
+            <label for="taxReceiptNo">Receipt / Challan No.</label>
+            <input type="text" id="taxReceiptNo" placeholder="e.g., RCPT-2026-001">
+        </div>
+
+        <div class="form-group">
+            <label for="taxPaymentChannel">Payment Channel</label>
+            <input type="text" id="taxPaymentChannel" placeholder="e.g., Net Banking / Bank / Meeseva">
+        </div>
+    </form>
+    <div id="taxFeedbackMsg" class="feedback"></div>
+</section>
+
+<section class="card">
+    <div class="table-header-bar">
+        <h2>Property Tax Payment History</h2>
+        <div class="filter-box">
+            <label for="taxTypeFilter">Property Type:</label>
+            <select id="taxTypeFilter">
+                <option value="ALL">All Types</option>
+                {% for ptype in property_tax_types %}
+                <option value="{{ ptype }}">{{ ptype }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-box">
+            <label for="taxSearchFilter">Search:</label>
+            <input type="search" id="taxSearchFilter" placeholder="Property, location, receipt...">
+        </div>
+        <div class="filter-box">
+            <label for="taxSortFilter">Sort:</label>
+            <select id="taxSortFilter">
+                <option value="date_desc">Date Paid: newest</option>
+                <option value="date_asc">Date Paid: oldest</option>
+                <option value="amount_desc">Amount: highest</option>
+                <option value="amount_asc">Amount: lowest</option>
+                <option value="property_asc">Property: A-Z</option>
+                <option value="record_desc">Record: newest</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="taxesTable">
+            <thead>
+                <tr>
+                    <th>Record No</th>
+                    <th>Property Type</th>
+                    <th>Property</th>
+                    <th>Area</th>
+                    <th>From Date</th>
+                    <th>To Date</th>
+                    <th>Location</th>
+                    <th>Amt Paid (₹)</th>
+                    <th>Date Paid</th>
+                    <th>Comments</th>
+                    <th>Due Date</th>
+                    <th>Assessed (₹)</th>
+                    <th>Penalty (₹)</th>
+                    <th>Outstanding (₹)</th>
+                    <th>Receipt / Challan</th>
+                    <th>Payment Channel</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="taxesTableBody"></tbody>
+        </table>
+    </div>
+    <div class="table-header-bar" id="taxPagination" style="justify-content:flex-end; gap:8px;">
+        <button type="button" id="taxPrevPage" class="btn btn-secondary">Previous</button>
+        <span id="taxPageLabel"></span>
+        <button type="button" id="taxNextPage" class="btn btn-secondary">Next</button>
+    </div>
+</section>
+
+<section class="charts-grid">
+    <div class="card">
+        <h3>Tax Paid by Property Type</h3>
+        <div class="filter-box" style="margin-bottom:12px;">
+            <label for="taxChartFromDate">From:</label>
+            <input type="date" id="taxChartFromDate">
+            <label for="taxChartToDate">To:</label>
+            <input type="date" id="taxChartToDate">
+            <button type="button" id="clearTaxChartFilter" class="btn btn-secondary">Clear</button>
+        </div>
+        <canvas id="taxTypeDoughnutChart"></canvas>
+    </div>
+    <div class="card">
+        <h3>Year-Wise Property Tax Paid (₹ INR)</h3>
+        <canvas id="taxYearlyBarChart"></canvas>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ report.module_title }} - {{ report.period_label }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/statement.css') }}">
+</head>
+<body>
+
+    <!-- Screen-Only Action Bar -->
+    <div class="print-toolbar">
+        <div class="print-toolbar-title">
+            A4 Statement Preview · {{ report.module_title }} ({{ report.period_label }})
+        </div>
+        <div class="print-toolbar-actions">
+            <button type="button" class="btn-toolbar btn-print-pdf" onclick="window.print()">Print / Save as PDF</button>
+            <button type="button" class="btn-toolbar btn-close-tab" onclick="window.close()">Close</button>
+        </div>
+    </div>
+
+    <div class="a4-sheet {{ 'loan-statement' if report.module == 'loans' else 'land-tax-statement' if report.module == 'land_taxes' else 'summary-statement' if report.module == 'summary' else '' }}">
+        <!-- ZONE 1: EXECUTIVE STATEMENT HEADER -->
+        <header class="stmt-header">
+            <div>
+                <div class="stmt-org">Personal Finance Manager</div>
+                <div class="stmt-title">{{ report.module_title }}</div>
+                <div class="stmt-sub">
+                    {% if report.module == "loans" %}
+                        Loan payment activity · Current loan position snapshot
+                    {% elif report.module == "land_taxes" %}
+                        Land registration activity · Property tax payments · Current portfolio snapshot
+                    {% elif report.module == "summary" %}
+                        Selected-period activity · Current loans and land position
+                    {% else %}
+                        Local Ledger Statement · Cumulative &amp; Category Summary
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stmt-meta">
+                <div><strong>Period:</strong> {{ report.period_label }}</div>
+                <div><strong>Currency:</strong> {{ report.currency_label }}</div>
+                <div><strong>Generated:</strong> {{ report.generated_at }}</div>
+            </div>
+        </header>
+
+        {% if report.not_implemented_yet %}
+            <div class="empty-note">
+                This module statement is scheduled next. Select <strong>1. Daily Expenses</strong> to generate the active statement.
+            </div>
+        {% elif report.module == "expenses" %}
+
+            <!-- ZONE 2: 3-BOX KPI SUMMARY STRIP -->
+            <section class="kpi-strip">
+                <div class="kpi-box">
+                    <div class="kpi-box-label">Total Period Expenses</div>
+                    <div class="kpi-box-val">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</div>
+                    <div class="kpi-box-note">Across {{ report.month_count }} month{{ "s" if report.month_count != 1 else "" }}</div>
+                </div>
+                <div class="kpi-box accent-teal">
+                    <div class="kpi-box-label">Monthly Average</div>
+                    <div class="kpi-box-val">RM {{ "{:,.2f}".format(report.avg_per_month_myr) }}</div>
+                    <div class="kpi-box-note">Per month in selected range</div>
+                </div>
+                <div class="kpi-box accent-amber">
+                    <div class="kpi-box-label">Top Spending Category</div>
+                    <div class="kpi-box-val">{{ report.top_cat_name }}</div>
+                    <div class="kpi-box-note">RM {{ "{:,.2f}".format(report.top_cat_amt) }} ({{ report.top_cat_pct }}% share)</div>
+                </div>
+            </section>
+            <!-- ZONE 3A: CATEGORY SUMMARY (ALWAYS SHOWN) -->
+            <section class="section-block">
+                <h2 class="section-heading">Section A · Expense Category Breakdown &amp; Share</h2>
+                {% if report.grand_total_myr > 0 %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="col-cat">Category</th>
+                            <th class="col-dist">Visual Distribution</th>
+                            <th class="num col-share">% Share</th>
+                            <th class="num col-amt">Amount (MYR)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in report.active_categories %}
+                            {% set amt = report.category_totals.get(cat, 0.0) %}
+                            {% set pct = ((amt / report.grand_total_myr) * 100) if report.grand_total_myr > 0 else 0 %}
+                            <tr>
+                                <td class="bold">{{ cat }}</td>
+                                <td>
+                                    <progress class="share-progress" value="{{ [pct, 100]|min }}" max="100"></progress>
+                                </td>
+                                <td class="num">{{ "{:.1f}".format(pct) }}%</td>
+                                <td class="num bold">RM {{ "{:,.2f}".format(amt) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2">TOTAL PERIOD EXPENSES</td>
+                            <td class="num">100.0%</td>
+                            <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                {% else %}
+                <div class="empty-note">No expenses recorded for {{ report.period_label }}.</div>
+                {% endif %}
+            </section>
+
+            <!-- ZONE 3B: ADAPTIVE LEDGER (<= 2 MONTHS DAILY VS > 2 MONTHS ROLLUPS) -->
+            {% if not report.is_compact_rollup %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Day-by-Day Cumulative Expense Ledger</h2>
+                    {% if report.daily_rows %}
+                    <table class="daily-grid">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                {% for cat in report.active_categories %}
+                                <th class="num">{{ cat }}</th>
+                                {% endfor %}
+                                <th class="num">Day Total</th>
+                                <th class="num">Cumulative</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.daily_rows %}
+                            <tr>
+                                <td class="bold nowrap">{{ row.date }}</td>
+                                {% for cat in report.active_categories %}
+                                    {% set cval = row.categories.get(cat, 0.0) %}
+                                    <td class="num">{{ "{:,.2f}".format(cval) if cval > 0 else "-" }}</td>
+                                {% endfor %}
+                                <td class="num bold">{{ "{:,.2f}".format(row.day_total) }}</td>
+                                <td class="num bold">{{ "{:,.2f}".format(row.cumulative_total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>PERIOD TOTAL</td>
+                                {% for cat in report.active_categories %}
+                                <td class="num">{{ "{:,.2f}".format(report.category_totals.get(cat, 0.0)) }}</td>
+                                {% endfor %}
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    {% else %}
+                    <div class="empty-note">No daily expense entries found in this period.</div>
+                    {% endif %}
+                </section>
+            {% else %}
+                {% if report.is_multi_year %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Year-by-Year Cumulative Expense Summary</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th class="num">Active Months</th>
+                                <th class="num">Monthly Avg (MYR)</th>
+                                <th class="num">Yearly Total (MYR)</th>
+                                <th class="num">Cumulative Total (MYR)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for yrow in report.yearly_rollup %}
+                            <tr>
+                                <td class="bold">{{ yrow.year }}</td>
+                                <td class="num">{{ yrow.active_months }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(yrow.monthly_avg) }}</td>
+                                <td class="num bold">RM {{ "{:,.2f}".format(yrow.year_total) }}</td>
+                                <td class="num bold">RM {{ "{:,.2f}".format(yrow.cumulative_total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3">MULTI-YEAR GRAND TOTAL</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </section>
+                {% endif %}
+
+                <section class="section-block">
+                    <h2 class="section-heading">Section {{ "C" if report.is_multi_year else "B" }} · Month-by-Month Cumulative Expense Rollup</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Month &amp; Year</th>
+                                <th class="num">Monthly Expenses (MYR)</th>
+                                <th class="num">Cumulative Running Total (MYR)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mrow in report.monthly_rollup %}
+                            <tr>
+                                <td class="bold">{{ mrow.period }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(mrow.month_total) }}</td>
+                                <td class="num bold">RM {{ "{:,.2f}".format(mrow.cumulative_total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>PERIOD TOTAL</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </section>
+            {% endif %}
+        {% elif report.module == "incomes" %}
+            <!-- ZONE 2: 3-BOX KPI SUMMARY STRIP -->
+            <section class="kpi-strip">
+                <div class="kpi-box">
+                    <div class="kpi-box-label">Total MYR Earnings</div>
+                    <div class="kpi-box-val">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</div>
+                    <div class="kpi-box-note">Across {{ report.month_count }} month{{ "s" if report.month_count != 1 else "" }}</div>
+                </div>
+                <div class="kpi-box accent-teal">
+                    <div class="kpi-box-label">Total INR Earnings</div>
+                    <div class="kpi-box-val">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</div>
+                    <div class="kpi-box-note">{{ report.total_entries }} total income entr{{ "y" if report.total_entries == 1 else "ies" }}</div>
+                </div>
+                <div class="kpi-box accent-amber">
+                    <div class="kpi-box-label">Top Income Source</div>
+                    <div class="kpi-box-val">{{ report.top_source_label }}</div>
+                    <div class="kpi-box-note">{{ report.top_source_note }}</div>
+                </div>
+            </section>
+            <!-- FX REFERENCE EQUIVALENT NOTE -->
+            <div class="fx-note-strip">
+                <strong>Combined Reference Equivalent</strong> (@ 1 MYR = ₹ {{ "{:,.4f}".format(report.fx_rate) }}):
+                <strong>RM {{ "{:,.2f}".format(report.combined_equiv_myr) }}</strong> &nbsp;|&nbsp;
+                <strong>₹ {{ "{:,.2f}".format(report.combined_equiv_inr) }}</strong>
+            </div>
+            <!-- ZONE 3A: INCOME SOURCE & CURRENCY BREAKDOWN -->
+            <section class="section-block">
+                <h2 class="section-heading">Section A · Income Breakdown by Source &amp; Currency</h2>
+                {% if report.source_breakdown %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Income Source</th>
+                            <th>Currency</th>
+                            <th class="num">Entries</th>
+                            <th class="col-dist">Share (within Currency)</th>
+                            <th class="num">% Share</th>
+                            <th class="num">Total Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in report.source_breakdown %}
+                        <tr>
+                            <td class="bold">{{ item.income_type }}</td>
+                            <td>
+                                <span class="curr-pill {{ 'is-inr' if item.currency == 'INR' else 'is-myr' }}">
+                                    {{ item.currency }}
+                                </span>
+                            </td>
+                            <td class="num">{{ item.count }}</td>
+                            <td>
+                                <progress class="share-progress" value="{{ [item.share_pct, 100]|min }}" max="100"></progress>
+                            </td>
+                            <td class="num">{{ "{:.1f}".format(item.share_pct) }}%</td>
+                            <td class="num bold">
+                                {{ "₹" if item.currency == "INR" else "RM" }} {{ "{:,.2f}".format(item.total) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4">TOTAL MYR EARNINGS</td>
+                            <td class="num">100.0%</td>
+                            <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                        </tr>
+                        {% if report.grand_total_inr > 0 %}
+                        <tr>
+                            <td colspan="4">TOTAL INR EARNINGS</td>
+                            <td class="num">100.0%</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</td>
+                        </tr>
+                        {% endif %}
+                    </tfoot>
+                </table>
+                {% else %}
+                <div class="empty-note">No income entries recorded for {{ report.period_label }}.</div>
+                {% endif %}
+            </section>
+    
+            <!-- ZONE 3B: ADAPTIVE LEDGER (<= 2 MONTHS ITEMIZED VS > 2 MONTHS ROLLUPS) -->
+            {% if not report.is_compact_rollup %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Itemized Income Ledger</h2>
+                    {% if report.ledger_rows %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date Received</th>
+                                <th>ID</th>
+                                <th>Income Type</th>
+                                <th>Currency</th>
+                                <th class="num">Amount</th>
+                                <th class="num">Cumulative MYR</th>
+                                <th class="num">Cumulative INR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.ledger_rows %}
+                            <tr>
+                                <td class="bold nowrap">{{ row.date_received }}</td>
+                                <td>{{ row.id }}</td>
+                                <td>{{ row.income_type }}</td>
+                                <td>
+                                    <span class="curr-pill {{ 'is-inr' if row.currency == 'INR' else 'is-myr' }}">
+                                        {{ row.currency }}
+                                    </span>
+                                </td>
+                                <td class="num bold">
+                                    {{ "₹" if row.currency == "INR" else "RM" }} {{ "{:,.2f}".format(row.amount) }}
+                                </td>
+                                <td class="num">RM {{ "{:,.2f}".format(row.cum_myr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.cum_inr) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5">PERIOD TOTALS</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    {% else %}
+                    <div class="empty-note">No income entries found in this period.</div>
+                    {% endif %}
+                </section>
+            {% else %}
+                {% if report.is_multi_year %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Year-by-Year Income Rollup</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th class="num">Entries</th>
+                                <th class="num">Yearly MYR</th>
+                                <th class="num">Cumulative MYR</th>
+                                <th class="num">Yearly INR</th>
+                                <th class="num">Cumulative INR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for yrow in report.yearly_rollup %}
+                            <tr>
+                                <td class="bold">{{ yrow.year }}</td>
+                                <td class="num">{{ yrow.count }}</td>
+                                <td class="num bold">RM {{ "{:,.2f}".format(yrow.year_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(yrow.cum_myr) }}</td>
+                                <td class="num bold">₹ {{ "{:,.2f}".format(yrow.year_inr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(yrow.cum_inr) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2">MULTI-YEAR GRAND TOTAL</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </section>
+                {% endif %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section {{ "C" if report.is_multi_year else "B" }} · Month-by-Month Income Rollup</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Month &amp; Year</th>
+                                <th class="num">Monthly MYR</th>
+                                <th class="num">Cumulative MYR</th>
+                                <th class="num">Monthly INR</th>
+                                <th class="num">Cumulative INR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mrow in report.monthly_rollup %}
+                            <tr>
+                                <td class="bold">{{ mrow.period }}</td>
+                                <td class="num bold">RM {{ "{:,.2f}".format(mrow.month_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(mrow.cum_myr) }}</td>
+                                <td class="num bold">₹ {{ "{:,.2f}".format(mrow.month_inr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(mrow.cum_inr) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>PERIOD TOTAL</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">RM {{ "{:,.2f}".format(report.grand_total_myr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.grand_total_inr) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </section>
+            {% endif %}
+        {% elif report.module == "loans" %}
+            <section class="kpi-strip">
+                <div class="kpi-box">
+                    <div class="kpi-box-label">Total Payments in Range</div>
+                    <div class="kpi-box-val">₹ {{ "{:,.2f}".format(report.total_paid) }}</div>
+                    <div class="kpi-box-note">{{ report.payment_count }} payment record{{ "s" if report.payment_count != 1 else "" }}</div>
+                </div>
+                <div class="kpi-box accent-teal">
+                    <div class="kpi-box-label">Principal Repaid in Range</div>
+                    <div class="kpi-box-val">₹ {{ "{:,.2f}".format(report.total_principal_paid) }}</div>
+                    <div class="kpi-box-note">Principal portion of recorded payments</div>
+                </div>
+                <div class="kpi-box accent-amber">
+                    <div class="kpi-box-label">Interest Paid in Range</div>
+                    <div class="kpi-box-val">₹ {{ "{:,.2f}".format(report.total_interest_paid) }}</div>
+                    <div class="kpi-box-note">Interest portion of recorded payments</div>
+                </div>
+            </section>
+
+            {% if report.has_backfilled_rows %}
+            <div class="empty-note">
+                Some payment rows are backfilled from saved loan summaries and may use estimated dates; they are marked “Backfilled” in the ledger.
+            </div>
+            {% endif %}
+
+            <section class="section-block">
+                <h2 class="section-heading">Section A · Current Loan Position (as of {{ report.snapshot_date }})</h2>
+                <p class="chart-subtitle">
+                    {{ report.snapshot_open_count }} open · {{ report.snapshot_closed_count }} closed
+                    &nbsp;|&nbsp; Original principal borrowed: ₹ {{ "{:,.2f}".format(report.snapshot_total_borrowed) }}
+                    &nbsp;|&nbsp; Remaining principal: ₹ {{ "{:,.2f}".format(report.snapshot_current_balance) }}
+                </p>
+                {% if report.snapshot_loans %}
+                <table class="loan-snapshot-table">
+                    <thead>
+                        <tr>
+                            <th>Record No.</th>
+                            <th>Loan</th>
+                            <th>Lender</th>
+                            <th class="num">Original Amount</th>
+                            <th class="num">Remaining Principal</th>
+                            <th class="num">EMI / Mode</th>
+                            <th class="num">EMIs Paid</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in report.snapshot_loans %}
+                        <tr>
+                            <td class="bold">{{ loan.record_no }}</td>
+                            <td>{{ loan.loan_type }}</td>
+                            <td>{{ loan.lender }}</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(loan.loan_amount) }}</td>
+                            <td class="num bold">₹ {{ "{:,.2f}".format(loan.remaining_principal) }}</td>
+                            <td class="num">
+                                {{ "Bullet / Renewal" if loan.emi_amount <= 0 else "₹ {:,.2f}".format(loan.emi_amount) }}
+                            </td>
+                            <td class="num">{{ loan.emis_paid }}</td>
+                            <td>{{ loan.status }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">CURRENT LOAN TOTALS</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(report.snapshot_total_borrowed) }}</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(report.snapshot_current_balance) }}</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                {% else %}
+                <div class="empty-note">No loan records are currently available.</div>
+                {% endif %}
+            </section>
+
+            {% if not report.is_compact_rollup %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Payment Ledger for {{ report.period_label }}</h2>
+                    {% if report.history_rows %}
+                    <table class="loan-payment-ledger">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Payment ID</th>
+                                <th>Record No.</th>
+                                <th>Loan / Lender</th>
+                                <th>Payment Mode</th>
+                                <th class="num">Principal</th>
+                                <th class="num">Interest</th>
+                                <th class="num">Total Paid</th>
+                                <th class="num">Balance After</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.history_rows %}
+                            <tr>
+                                <td class="bold nowrap">{{ row.payment_date }}</td>
+                                <td>{{ row.payment_id }}</td>
+                                <td>{{ row.record_no }}</td>
+                                <td>{{ row.loan_type }} · {{ row.lender }}</td>
+                                <td>{{ row.mode }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.principal_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.interest_paid) }}</td>
+                                <td class="num bold">₹ {{ "{:,.2f}".format(row.total_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.remaining_balance) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5">PERIOD TOTALS</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_principal_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_interest_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_paid) }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    {% else %}
+                    <div class="empty-note">No loan payments were recorded for {{ report.period_label }}.</div>
+                    {% endif %}
+                </section>
+            {% else %}
+                {% if report.is_multi_year %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Year-by-Year Payment Rollup</h2>
+                    <table class="loan-payment-rollup">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th class="num">Payments</th>
+                                <th class="num">Principal Repaid</th>
+                                <th class="num">Interest Paid</th>
+                                <th class="num">Total Paid</th>
+                                <th class="num">Cumulative Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.yearly_rollup %}
+                            <tr>
+                                <td class="bold">{{ row.year }}</td>
+                                <td class="num">{{ row.count }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.principal_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.interest_paid) }}</td>
+                                <td class="num bold">₹ {{ "{:,.2f}".format(row.total_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.cumulative_paid) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+                {% endif %}
+
+                <section class="section-block">
+                    <h2 class="section-heading">Section {{ "C" if report.is_multi_year else "B" }} · Month-by-Month Payment Rollup</h2>
+                    {% if report.payment_count %}
+                    <table class="loan-payment-rollup">
+                        <thead>
+                            <tr>
+                                <th>Month &amp; Year</th>
+                                <th class="num">Payments</th>
+                                <th class="num">Principal Repaid</th>
+                                <th class="num">Interest Paid</th>
+                                <th class="num">Total Paid</th>
+                                <th class="num">Cumulative Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.monthly_rollup %}
+                            <tr>
+                                <td class="bold">{{ row.period }}</td>
+                                <td class="num">{{ row.count }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.principal_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.interest_paid) }}</td>
+                                <td class="num bold">₹ {{ "{:,.2f}".format(row.total_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.cumulative_paid) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>PERIOD TOTAL</td>
+                                <td class="num">{{ report.payment_count }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_principal_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_interest_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_paid) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_paid) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    {% else %}
+                    <div class="empty-note">No loan payments were recorded for {{ report.period_label }}.</div>
+                    {% endif %}
+                </section>
+            {% endif %}
+        {% elif report.module == "land_taxes" %}
+            <section class="kpi-strip">
+                <div class="kpi-box">
+                    <div class="kpi-box-label">Recorded Land Cost in Range</div>
+                    <div class="kpi-box-val">₹ {{ "{:,.2f}".format(report.total_land_cost) }}</div>
+                    <div class="kpi-box-note">{{ report.land_record_count }} land record{{ "s" if report.land_record_count != 1 else "" }} registered in the selected range</div>
+                </div>
+                <div class="kpi-box accent-teal">
+                    <div class="kpi-box-label">Property Taxes in Range</div>
+                    <div class="kpi-box-val">₹ {{ "{:,.2f}".format(report.total_tax_paid) }}</div>
+                    <div class="kpi-box-note">{{ report.tax_record_count }} tax payment{{ "s" if report.tax_record_count != 1 else "" }}</div>
+                </div>
+                <div class="kpi-box accent-amber">
+                    <div class="kpi-box-label">Land Area Registered in Range</div>
+                    <div class="kpi-box-val">{{ "{:,.4f}".format(report.total_land_acres) }} acres</div>
+                    <div class="kpi-box-note">Total area across land records in range</div>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <h2 class="section-heading">Section A · Current Land Portfolio (as of {{ report.snapshot_date }})</h2>
+                <p class="chart-subtitle">
+                    {{ report.snapshot_land_count }} land record{{ "s" if report.snapshot_land_count != 1 else "" }}
+                    &nbsp;|&nbsp; Area: {{ "{:,.4f}".format(report.snapshot_land_acres) }} acres
+                    &nbsp;|&nbsp; Recorded cost: ₹ {{ "{:,.2f}".format(report.snapshot_land_cost) }}
+                    &nbsp;|&nbsp; Government value: ₹ {{ "{:,.2f}".format(report.snapshot_land_gov_value) }}
+                </p>
+                <p class="chart-subtitle">
+                    All-time recorded property taxes: ₹ {{ "{:,.2f}".format(report.snapshot_tax_total) }}
+                    across {{ report.snapshot_tax_count }} entr{{ "y" if report.snapshot_tax_count == 1 else "ies" }}.
+                </p>
+                {% if report.undated_land_count or report.undated_tax_count %}
+                <div class="empty-note">
+                    Land records without a valid register date, excluded from range activity: {{ report.undated_land_count }}
+                    (recorded cost ₹ {{ "{:,.2f}".format(report.undated_land_cost) }}).
+                    Tax records without a valid payment date, excluded from range activity: {{ report.undated_tax_count }}
+                    (₹ {{ "{:,.2f}".format(report.undated_tax_total) }}).
+                </div>
+                {% endif %}
+                {% if report.snapshot_land_records %}
+                <table class="land-snapshot-table">
+                    <thead>
+                        <tr>
+                            <th>Land ID</th>
+                            <th>Land Type</th>
+                            <th>Acquisition</th>
+                            <th>Register Date</th>
+                            <th class="num">Area (acres)</th>
+                            <th class="num">Recorded Cost</th>
+                            <th class="num">Government Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.snapshot_land_records %}
+                        <tr>
+                            <td class="bold">{{ row.land_id }}</td>
+                            <td>{{ row.land_type }}</td>
+                            <td>{{ row.acquisition_type }}</td>
+                            <td>{{ row.register_date }}</td>
+                            <td class="num">{{ "{:,.4f}".format(row.area_acres) }}</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(row.total_cost) }}</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(row.gov_value) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4">CURRENT LAND TOTALS</td>
+                            <td class="num">{{ "{:,.4f}".format(report.snapshot_land_acres) }}</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(report.snapshot_land_cost) }}</td>
+                            <td class="num">₹ {{ "{:,.2f}".format(report.snapshot_land_gov_value) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                {% else %}
+                <div class="empty-note">No land records are currently available.</div>
+                {% endif %}
+            </section>
+
+            {% if not report.is_compact_rollup %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Land Records Registered in {{ report.period_label }}</h2>
+                    {% if report.land_activity_rows %}
+                    <table class="land-activity-table">
+                        <thead>
+                            <tr>
+                                <th>Register Date</th>
+                                <th>Land ID</th>
+                                <th>Land Type / Acquisition</th>
+                                <th class="num">Area (acres)</th>
+                                <th class="num">Recorded Cost</th>
+                                <th class="num">Government Value</th>
+                                <th>Register Office</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.land_activity_rows %}
+                            <tr>
+                                <td class="bold">{{ row.register_date }}</td>
+                                <td>{{ row.land_id }}</td>
+                                <td>{{ row.land_type }} · {{ row.acquisition_type }}</td>
+                                <td class="num">{{ "{:,.4f}".format(row.area_acres) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.total_cost) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.gov_value) }}</td>
+                                <td>{{ row.register_office }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3">PERIOD TOTALS</td>
+                                <td class="num">{{ "{:,.4f}".format(report.total_land_acres) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_land_cost) }}</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    {% else %}
+                    <div class="empty-note">No land records were registered for {{ report.period_label }}.</div>
+                    {% endif %}
+                </section>
+
+                <section class="section-block">
+                    <h2 class="section-heading">Section C · Property Tax Payments in {{ report.period_label }}</h2>
+                    {% if report.tax_activity_rows %}
+                    <table class="land-tax-payment-table">
+                        <thead>
+                            <tr>
+                                <th>Date Paid</th>
+                                <th>Record No.</th>
+                                <th>Property Type / Name</th>
+                                <th>Tax Period</th>
+                                <th>Location</th>
+                                <th class="num">Amount Paid</th>
+                                <th>Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.tax_activity_rows %}
+                            <tr>
+                                <td class="bold">{{ row.date_paid }}</td>
+                                <td>{{ row.record_no }}</td>
+                                <td>{{ row.property_type }} · {{ row.property }}</td>
+                                <td>{{ row.period }}</td>
+                                <td>{{ row.location }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.amount) }}</td>
+                                <td>{{ row.comments }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5">PERIOD TAX TOTAL</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_tax_paid) }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    {% else %}
+                    <div class="empty-note">No tax payments were recorded for {{ report.period_label }}.</div>
+                    {% endif %}
+                </section>
+            {% else %}
+                {% if report.is_multi_year %}
+                <section class="section-block">
+                    <h2 class="section-heading">Section B · Year-by-Year Rollup</h2>
+                    <table class="land-tax-rollup-table">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th class="num">Land Records</th>
+                                <th class="num">Area (acres)</th>
+                                <th class="num">Land Cost</th>
+                                <th class="num">Tax Entries</th>
+                                <th class="num">Taxes Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.yearly_rollup %}
+                            <tr>
+                                <td class="bold">{{ row.year }}</td>
+                                <td class="num">{{ row.land_count }}</td>
+                                <td class="num">{{ "{:,.4f}".format(row.land_acres) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.land_cost) }}</td>
+                                <td class="num">{{ row.tax_count }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.tax_paid) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+                {% endif %}
+
+                <section class="section-block">
+                    <h2 class="section-heading">Section {{ "C" if report.is_multi_year else "B" }} · Month-by-Month Rollup</h2>
+                    <table class="land-tax-rollup-table">
+                        <thead>
+                            <tr>
+                                <th>Month &amp; Year</th>
+                                <th class="num">Land Records</th>
+                                <th class="num">Area (acres)</th>
+                                <th class="num">Land Cost</th>
+                                <th class="num">Tax Entries</th>
+                                <th class="num">Taxes Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.monthly_rollup %}
+                            <tr>
+                                <td class="bold">{{ row.period }}</td>
+                                <td class="num">{{ row.land_count }}</td>
+                                <td class="num">{{ "{:,.4f}".format(row.land_acres) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.land_cost) }}</td>
+                                <td class="num">{{ row.tax_count }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(row.tax_paid) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>PERIOD TOTALS</td>
+                                <td class="num">{{ report.land_record_count }}</td>
+                                <td class="num">{{ "{:,.4f}".format(report.total_land_acres) }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_land_cost) }}</td>
+                                <td class="num">{{ report.tax_record_count }}</td>
+                                <td class="num">₹ {{ "{:,.2f}".format(report.total_tax_paid) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </section>
+            {% endif %}
+        {% elif report.module == "summary" %}
+            <section class="section-block">
+                <h2 class="section-heading">Section A · Selected Period Activity</h2>
+                <div class="summary-grid">
+                    <div class="summary-panel">
+                        <h3>MYR (RM)</h3>
+                        <table class="summary-metrics-table">
+                            <tbody>
+                                <tr>
+                                    <td>Income received</td>
+                                    <td class="num">RM {{ "{:,.2f}".format(report.period_myr.income) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Expenses recorded</td>
+                                    <td class="num">RM {{ "{:,.2f}".format(report.period_myr.expenses) }}</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>Net income after expenses</td>
+                                    <td class="num">RM {{ "{:,.2f}".format(report.period_myr.net) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="summary-panel">
+                        <h3>INR (₹)</h3>
+                        <table class="summary-metrics-table">
+                            <tbody>
+                                <tr>
+                                    <td>Income received</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.period_inr.income) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Loan / EMI payments</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.period_inr.loan_payments) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Property taxes paid</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.period_inr.property_taxes) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Land registered (recorded cost)</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.period_inr.land_cost) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <h2 class="section-heading">Section B · Current Position (as of {{ report.position.as_of }})</h2>
+                <div class="summary-grid">
+                    <div class="summary-panel">
+                        <h3>Loans</h3>
+                        <table class="summary-metrics-table">
+                            <tbody>
+                                <tr>
+                                    <td>Open loans</td>
+                                    <td class="num">{{ report.position.open_loan_count }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Total original loan amount (including closed loans)</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.position.total_original_loan_amount) }}</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>Outstanding loan principal</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.position.outstanding_loan_principal) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="summary-panel">
+                        <h3>Land Portfolio</h3>
+                        <table class="summary-metrics-table">
+                            <tbody>
+                                <tr>
+                                    <td>Land records</td>
+                                    <td class="num">{{ report.position.land_record_count }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Total area</td>
+                                    <td class="num">{{ "{:,.4f}".format(report.position.land_acres) }} acres</td>
+                                </tr>
+                                <tr>
+                                    <td>Recorded land cost</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.position.land_recorded_cost) }}</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>Government land value</td>
+                                    <td class="num">₹ {{ "{:,.2f}".format(report.position.land_government_value) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        <!-- ZONE 4: STANDARDIZED STATEMENT FOOTER -->
+        <footer class="stmt-footer">
+            <span>Generated from Local Personal Finance Manager</span>
+            <span>{{ report.module_title }} · {{ report.period_label }}</span>
+        </footer>
+    </div>
+
+    {% if auto_print %}
+    <script>
+        window.addEventListener("load", () => {
+            setTimeout(() => window.print(), 300);
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

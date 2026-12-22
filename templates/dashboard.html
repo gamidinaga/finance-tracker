@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Master Overview{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=9">
+{% endblock %}
+
+{% block content %}
+<div class="file-badge period-bar">
+    <div>
+        Active Period: <strong id="currentMonthBadge">Loading...</strong> &nbsp;|&nbsp;
+        Year Folder: <strong id="activeFilePath">Loading...</strong>
+    </div>
+    
+    <div class="period-controls">
+        <label for="dashCurrencySelect" class="period-label">Currency:</label>
+        <select id="dashCurrencySelect" class="period-select">
+            <option value="MYR" selected>MYR (RM)</option>
+            <option value="INR">INR (₹)</option>
+        </select>
+
+        <label for="dashYearSelect" class="period-label">Year:</label>
+        <select id="dashYearSelect" class="period-select"></select>
+
+        <label for="dashMonthSelect" class="period-label">Month:</label>
+        <select id="dashMonthSelect" class="period-select">
+            <option value="January">January</option>
+            <option value="February">February</option>
+            <option value="March">March</option>
+            <option value="April">April</option>
+            <option value="May">May</option>
+            <option value="June">June</option>
+            <option value="July">July</option>
+            <option value="August">August</option>
+            <option value="September">September</option>
+            <option value="October">October</option>
+            <option value="November">November</option>
+            <option value="December">December</option>
+        </select>
+    </div>
+</div>
+
+<!-- Live / Manual MYR <-> INR Exchange Rate Bar -->
+<div class="file-badge fx-bar">
+    <div class="fx-rate-group">
+        <span class="fx-title">FX Rate:</span>
+        <label for="fxProviderSelect" class="fx-unit">Provider:</label>
+        <select id="fxProviderSelect" class="fx-provider-select" title="Changing the provider refreshes the rate">
+            <option value="frankfurter">Frankfurter (reference)</option>
+            <option value="exchange_rate_api">ExchangeRate-API</option>
+        </select>
+        <label for="fxMyrToInrInput" class="fx-unit">1 MYR =</label>
+        <input type="number" id="fxMyrToInrInput" class="fx-input" step="0.0001" min="0.0001" value="22.5400">
+        <span class="fx-unit">INR</span>
+        <button type="button" id="saveFxRateBtn" class="btn-fx-apply">Apply</button>
+        <button type="button" id="refreshFxRateBtn" class="btn-fx-refresh">Live</button>
+        <button type="button" id="fxTrendsBtn" class="btn-fx-trends">Check the trends</button>
+        <span class="fx-reciprocal" id="fxReciprocalText">(1 INR = RM 0.0521)</span>
+        <span class="fx-badge" id="fxSourceBadge">Loading...</span>
+    </div>
+
+    <div class="fx-converter">
+        <span class="fx-title">Quick Converter</span>
+        <label class="fx-converter-field">
+            <span>MYR (RM)</span>
+            <input type="number" id="converterMyrInput" class="fx-converter-input" min="0" step="any" inputmode="decimal" placeholder="Enter MYR" aria-label="Amount in MYR">
+        </label>
+        <span class="fx-converter-arrow" aria-hidden="true">⇄</span>
+        <label class="fx-converter-field">
+            <span>INR (₹)</span>
+            <input type="number" id="converterInrInput" class="fx-converter-input" min="0" step="any" inputmode="decimal" placeholder="Enter INR" aria-label="Amount in INR">
+        </label>
+        <span class="fx-converter-note">Uses the displayed rate</span>
+    </div>
+
+    <label class="fx-toggle-label" for="includeConvertedToggle">
+        <input type="checkbox" id="includeConvertedToggle">
+        <span>Include converted cross-currency in totals</span>
+    </label>
+</div>
+
+<div id="fxTrendsModal" class="fx-trends-modal" hidden>
+    <section class="fx-trends-dialog" role="dialog" aria-modal="true" aria-labelledby="fxTrendsTitle">
+        <header class="fx-trends-header">
+            <div>
+                <p class="fx-trends-eyebrow">MYR / INR EXCHANGE RATE</p>
+                <h2 id="fxTrendsTitle">Rate trends</h2>
+                <p class="fx-trends-description">Showing daily checked rates from <strong id="fxTrendProviderName">Frankfurter (reference)</strong>. Provider rate dates are shown when they differ.</p>
+            </div>
+            <div class="fx-trends-header-actions">
+                <button type="button" id="fxTrendsMaximizeBtn" class="fx-trends-maximize" aria-label="Maximize trends" title="Maximize">
+                    <svg class="fx-trends-maximize-icon" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5M3 8l5-5M17 8l-5-5M17 12l-5 5M3 12l5 5" />
+                    </svg>
+                    <svg class="fx-trends-restore-icon" viewBox="0 0 20 20" aria-hidden="true" hidden>
+                        <path d="M7 3h10v10M13 7H3v10h10V7Z" />
+                    </svg>
+                </button>
+                <button type="button" id="closeFxTrendsBtn" class="fx-trends-close" aria-label="Close trends">×</button>
+            </div>
+        </header>
+        <div class="fx-trends-controls">
+            <label for="fxTrendRange" class="fx-trends-period-label">Date range</label>
+            <select id="fxTrendRange" class="fx-trends-period-select">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 3 months</option>
+                <option value="365">Last 1 year</option>
+                <option value="custom">Custom range</option>
+            </select>
+            <div id="fxTrendCustomDates" class="fx-trends-custom-dates" hidden>
+                <label for="fxTrendFromDate">From</label>
+                <input type="date" id="fxTrendFromDate">
+                <label for="fxTrendToDate">To</label>
+                <input type="date" id="fxTrendToDate">
+                <button type="button" id="applyFxTrendDatesBtn" class="btn-fx-apply">Apply dates</button>
+            </div>
+        </div>
+        <div class="fx-trends-stats" aria-live="polite">
+            <div><span>Latest rate</span><strong id="fxTrendLatest">—</strong></div>
+            <div><span>Period change</span><strong id="fxTrendChange">—</strong></div>
+            <div><span>Recorded days</span><strong id="fxTrendDays">0</strong></div>
+        </div>
+        <div class="fx-trends-chart-wrap">
+            <canvas id="fxTrendChart" aria-label="MYR to INR exchange rate over time"></canvas>
+            <div id="fxTrendTooltip" class="fx-trends-tooltip" role="tooltip" hidden></div>
+            <p id="fxTrendEmpty" class="fx-trends-empty" hidden>No saved rates for this range yet. Rates are recorded when the app fetches or applies a rate, starting now.</p>
+        </div>
+        <p id="fxTrendError" class="fx-trends-error" role="alert" hidden></p>
+        <p class="fx-trends-footnote">Provider-specific daily observations are saved in <code>fx_rate_cache.json</code>. Frankfurter may backfill available history; missing provider dates are never estimated.</p>
+    </section>
+</div>
+
+<!-- Modular A4 PDF Statement Generator Bar -->
+<div class="file-badge stmt-bar">
+    <div class="stmt-controls">
+        <span class="stmt-bar-title">PDF Statement:</span>
+
+        <label for="stmtModuleSelect" class="period-label">Module:</label>
+        <select id="stmtModuleSelect" class="period-select">
+            <option value="expenses" selected>1. Daily Expenses (MYR)</option>
+            <option value="incomes">2. Incomes (MYR &amp; INR)</option>
+            <option value="loans">3. Loans &amp; EMIs (INR)</option>
+            <option value="land_taxes">4. Land &amp; Property Taxes (INR)</option>
+            <option value="summary">5. Executive Summary (All Modules)</option>
+        </select>
+
+        <label for="stmtRangeSelect" class="period-label">Range:</label>
+        <select id="stmtRangeSelect" class="period-select">
+            <option value="month" selected>Selected Month</option>
+            <option value="2m">Last 2 Months</option>
+            <option value="3m">Last 3 Months</option>
+            <option value="quarter">Quarterly (Selected Year)</option>
+            <option value="year">Full Year (Selected Year)</option>
+            <option value="custom">Custom Date Range (Multi-Year)</option>
+        </select>
+
+        <div id="stmtCustomDates" class="stmt-custom-dates is-hidden">
+            <div class="stmt-date-picker" role="group" aria-label="Custom range start date">
+                <span class="period-label">From:</span>
+                <select id="stmtFromYear" class="stmt-date-part stmt-date-year" aria-label="From year">
+                    <option value="">Year</option>
+                </select>
+                <select id="stmtFromMonth" class="stmt-date-part stmt-date-month" aria-label="From month">
+                    <option value="">Month</option>
+                </select>
+                <span class="period-label stmt-date-day-label">Day:</span>
+                <div class="stmt-day-picker">
+                    <button type="button" id="stmtFromDayTrigger" class="stmt-day-trigger" aria-label="Choose from day" aria-expanded="false" disabled>Choose day</button>
+                    <div id="stmtFromCalendar" class="stmt-day-calendar" role="group" aria-label="Days in selected start month" hidden>
+                        <div class="stmt-day-weekdays" aria-hidden="true">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+                        <div id="stmtFromDayGrid" class="stmt-day-grid"></div>
+                    </div>
+                    <input type="hidden" id="stmtFromDate">
+                </div>
+            </div>
+            <div class="stmt-date-picker" role="group" aria-label="Custom range end date">
+                <span class="period-label">To:</span>
+                <select id="stmtToYear" class="stmt-date-part stmt-date-year" aria-label="To year">
+                    <option value="">Year</option>
+                </select>
+                <select id="stmtToMonth" class="stmt-date-part stmt-date-month" aria-label="To month">
+                    <option value="">Month</option>
+                </select>
+                <span class="period-label stmt-date-day-label">Day:</span>
+                <div class="stmt-day-picker">
+                    <button type="button" id="stmtToDayTrigger" class="stmt-day-trigger" aria-label="Choose to day" aria-expanded="false" disabled>Choose day</button>
+                    <div id="stmtToCalendar" class="stmt-day-calendar" role="group" aria-label="Days in selected end month" hidden>
+                        <div class="stmt-day-weekdays" aria-hidden="true">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+                        <div id="stmtToDayGrid" class="stmt-day-grid"></div>
+                    </div>
+                    <input type="hidden" id="stmtToDate">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="stmt-actions">
+        <button type="button" id="previewStatementBtn" class="btn-stmt-preview">Preview Statement</button>
+        <button type="button" id="downloadPdfStatementBtn" class="btn-stmt-pdf">Save as PDF</button>
+    </div>
+</div>
+
+<!-- Row 1: Monthly & Yearly Cashflow KPIs -->
+<section class="kpi-grid-4">
+    <div class="kpi-card kpi-income">
+        <span class="kpi-label">Selected Month Earnings (<span class="dash-curr-label">MYR</span>)</span>
+        <strong class="kpi-value" id="kpiIncome">RM 0.00</strong>
+        <span class="kpi-sub" id="kpiMonthSub">Income recorded in selected month</span>
+    </div>
+
+    <div class="kpi-card kpi-outflow">
+        <span class="kpi-label">Selected Month Expenses (<span class="dash-curr-label">MYR</span>)</span>
+        <strong class="kpi-value" id="kpiOutflow">RM 0.00</strong>
+        <span class="kpi-sub" id="kpiOutflowSplit">Daily expenses in selected month</span>
+    </div>
+
+    <div class="kpi-card kpi-savings" id="kpiSavingsCard">
+        <span class="kpi-label">Selected Month Net Savings (<span class="dash-curr-label">MYR</span>)</span>
+        <strong class="kpi-value" id="kpiNetCashflow">RM 0.00</strong>
+        <span class="kpi-sub" id="kpiSavingsRate">Savings Rate: 0.0%</span>
+    </div>
+
+    <div class="kpi-card kpi-savings" id="kpiYearlySavingsCard">
+        <span class="kpi-label"><span id="kpiYearlyLabel">2026</span> Net Savings (<span class="dash-curr-label">MYR</span>)</span>
+        <strong class="kpi-value" id="kpiYearlyNetSavings">RM 0.00</strong>
+        <span class="kpi-sub" id="kpiYearlySplit">Earnings: RM 0.00 | Expenses: RM 0.00</span>
+    </div>
+</section>
+
+<!-- Row 2: Monthly vs. Yearly Income Allocation Bars -->
+<section class="charts-grid">
+    <div class="card">
+        <h3>Selected Month Income Allocation (<span class="dash-curr-label">MYR</span>)</h3>
+        <p class="chart-subtitle">Proportion of <strong id="allocMonthLabel">Selected Month</strong> earnings spent vs. saved</p>
+        <div class="stacked-bar-container" id="cashflowStackedBar"></div>
+        <div class="stacked-legend" id="cashflowStackedLegend"></div>
+    </div>
+
+    <div class="card">
+        <h3>Selected Year Income Allocation (<span class="dash-curr-label">MYR</span>)</h3>
+        <p class="chart-subtitle">Proportion of <strong id="allocYearLabel">2026</strong> total earnings spent vs. saved</p>
+        <div class="stacked-bar-container" id="yearlyCashflowStackedBar"></div>
+        <div class="stacked-legend" id="yearlyCashflowStackedLegend"></div>
+    </div>
+</section>
+
+<!-- Row 3: Selected Month vs. Selected Year Expense Breakdown -->
+<section class="charts-grid dash-section-gap">
+    <div class="card">
+        <h3>Selected Month Expense Breakdown (<span class="dash-curr-label">MYR</span>)</h3>
+        <p class="chart-subtitle">Category totals for <strong id="catBreakdownMonthLabel">Selected Month</strong></p>
+        <div id="monthCategoryBarsContainer" class="debt-gauges-list"></div>
+    </div>
+
+    <div class="card">
+        <h3>Selected Year Expense Breakdown (<span class="dash-curr-label">MYR</span>)</h3>
+        <p class="chart-subtitle">Category totals across all 12 months in <strong id="catBreakdownYearLabel">2026</strong></p>
+        <div id="yearCategoryBarsContainer" class="debt-gauges-list"></div>
+    </div>
+</section>
+
+<!-- Row 4: Full-Width Yearly Chart + 12-Month Earnings, Expenses & Cumulative Savings Table -->
+<section class="card dash-section-gap">
+    <h3>Yearly Cashflow Comparison (<span id="yearlyChartYear">2026</span>): Monthly Earnings vs. Expenses (<span class="dash-curr-label">MYR</span>)</h3>
+    <p class="chart-subtitle">Side-by-side monthly comparison across all 12 files in the selected year folder</p>
+    <canvas id="yearlyComparisonCanvas"></canvas>
+
+    <h3 class="dash-table-heading"><span id="yearlyTableYear">2026</span> Month-by-Month Earnings, Expenses &amp; Running Savings (<span class="dash-curr-label">MYR</span>)</h3>
+    <p class="chart-subtitle">Monthly Net Savings tallies directly into Yearly Net Savings and Cumulative Running Savings</p>
+    <div class="table-wrapper dash-table-wrap">
+        <table id="yearlySummaryTable">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Earnings (<span class="dash-curr-label">MYR</span>)</th>
+                    <th>Expenses (<span class="dash-curr-label">MYR</span>)</th>
+                    <th>Monthly Net Savings (<span class="dash-curr-label">MYR</span>)</th>
+                    <th>Running Yearly Savings (<span class="dash-curr-label">MYR</span>)</th>
+                </tr>
+            </thead>
+            <tbody id="yearlySummaryBody"></tbody>
+            <tfoot id="yearlySummaryFoot"></tfoot>
+        </table>
+    </div>
+</section>
+
+<!-- Row 5: Long-Term Assets, Loans & Property Taxes (INR) -->
+<section class="card dash-section-gap">
+    <h3>Long-Term Assets, Loans &amp; Property Taxes (INR · Separate Currency)</h3>
+    <p class="chart-subtitle">Tracked in ₹ INR across permanent registers and open loans</p>
+
+    <div class="kpi-grid-4 dash-inr-grid">
+        <div class="kpi-card kpi-land">
+            <span class="kpi-label">Total Land Investment (INR)</span>
+            <strong class="kpi-value" id="kpiLandValue">₹ 0.00</strong>
+            <span class="kpi-sub" id="kpiLandMeta">0.00 Acres (0 Cents)</span>
+        </div>
+
+        <div class="kpi-card kpi-debt">
+            <span class="kpi-label">Active Loan Balance (INR)</span>
+            <strong class="kpi-value" id="kpiActiveDebt">₹ 0.00</strong>
+            <span class="kpi-sub" id="kpiOriginalDebt">Out of the ₹ 0.00 sanctioned. EMI: ₹ 0.00/mo</span>
+        </div>
+
+        <div class="kpi-card kpi-interest">
+            <span class="kpi-label">Interest Paid in <span id="kpiInterestYear">{{ current_year }}</span> (INR)</span>
+            <strong class="kpi-value" id="kpiYearlyInterestPaid">₹ 0.00</strong>
+            <span class="kpi-sub" id="kpiYearlyInterestMeta">Principal paid: ₹ 0.00. With EMI 0 payments</span>
+        </div>
+
+        <div class="kpi-card kpi-tax">
+            <span class="kpi-label">Total Property Taxes Paid (INR)</span>
+            <strong class="kpi-value" id="kpiTaxesPaid">₹ 0.00</strong>
+            <span class="kpi-sub" id="kpiTaxMeta"></span>
+        </div>
+    </div>
+
+    <h4 class="dash-sub-heading">Active Loan Payoff Progress (INR)</h4>
+    <div class="debt-gauges-list" id="debtGaugesContainer"></div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=9"></script>
+{% endblock %}
+

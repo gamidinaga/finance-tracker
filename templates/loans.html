@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Loans{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/loans.css') }}?v=5">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/loans.js') }}?v=9"></script>
+{% endblock %}
+
+{% block content %}
+<div class="file-badge">
+    Active Storage: <strong id="activeFilePath">Loading...</strong>
+</div>
+
+<div class="file-badge loan-period-bar">
+    <div class="loan-period-controls">
+        <span class="period-label">Filter by loan date:</span>
+        <label for="loanPeriodYear">Year</label>
+        <select id="loanPeriodYear" class="period-select">
+            <option value="all">All Years</option>
+        </select>
+        <label for="loanPeriodMonth">Month</label>
+        <select id="loanPeriodMonth" class="period-select">
+            <option value="all">All Months</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+        </select>
+    </div>
+    <div id="loanPeriodSummary" class="loan-period-summary" role="status" aria-live="polite">
+        Loading loan records...
+    </div>
+</div>
+
+<!-- Scroll bar -->
+<div class="kpi-ticker-wrapper">
+  <div class="kpi-ticker-track">
+    <div class="kpi-ticker-group">
+      <div class="kpi-ticker-item kpi-ticker-debt">
+        <span class="kpi-ticker-label">Original Loan Amount (Filtered Loans, INR)</span>
+        <span class="kpi-ticker-value" id="kpiTotalDebt">Loading...</span>
+      </div>
+      <div class="kpi-ticker-item kpi-ticker-principal">
+        <span class="kpi-ticker-label">Current Remaining Principal (Filtered Loans, INR)</span>
+        <span class="kpi-ticker-value" id="kpiRemainingPrincipal">Loading...</span>
+      </div>
+      <div class="kpi-ticker-item kpi-ticker-interest">
+        <span class="kpi-ticker-label">Interest Paid Till Date (Filtered Loans, INR)</span>
+        <span class="kpi-ticker-value" id="kpiInterestPaid">Loading...</span>
+      </div>
+    </div>
+    <div class="kpi-ticker-group" aria-hidden="true">
+      <div class="kpi-ticker-item kpi-ticker-debt">
+        <span class="kpi-ticker-label">Original Loan Amount (Filtered Loans, INR)</span>
+        <span class="kpi-ticker-value" id="kpiTotalDebtDuplicate">Loading...</span>
+      </div>
+      <div class="kpi-ticker-item kpi-ticker-principal">
+        <span class="kpi-ticker-label">Current Remaining Principal (Filtered Loans, INR)</span>
+        <span class="kpi-ticker-value" id="kpiRemainingPrincipalDuplicate">Loading...</span>
+      </div>
+      <div class="kpi-ticker-item kpi-ticker-interest">
+        <span class="kpi-ticker-label">Interest Paid Till Date (Filtered Loans, INR)</span>
+        <span class="kpi-ticker-value" id="kpiInterestPaidDuplicate">Loading...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Module 3: Add / Edit Loan Form -->
+<section class="card">
+    <div class="table-header-bar">
+        <h2 id="loanFormTitle">Add New Loan Record</h2>
+        <div class="form-actions">
+            <button type="submit" form="loanForm" id="saveLoanBtn" class="btn btn-primary">Save Loan</button>
+            <button type="button" id="clearLoanBtn" class="btn btn-secondary">Clear / Cancel</button>
+        </div>
+    </div>
+
+    <form id="loanForm" class="form-grid">
+        <input type="hidden" id="editRecordNo" value="">
+
+        <div class="form-group">
+            <label for="loanType">Loan Type</label>
+            <select id="loanType" required>
+                <option value="" disabled selected>Select loan type...</option>
+                {% for ltype in loan_types %}
+                <option value="{{ ltype }}">{{ ltype }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="loanLender">Lender / Bank Name</label>
+            <input type="text" id="loanLender" placeholder="e.g., SBI, HDFC, Muthoot" required>
+        </div>
+
+        <div class="form-group">
+            <label for="loanAmt">Loan Amount (₹ INR)</label>
+            <input type="number" id="loanAmt" step="0.01" min="1" placeholder="0.00" required>
+        </div>
+
+        <div class="form-group">
+            <label for="balPrincipal">Balance Principal (₹ Auto / Editable)</label>
+            <input type="number" id="balPrincipal" step="0.01" min="0" placeholder="Auto-calculated">
+        </div>
+
+        <div class="form-group">
+            <label for="interestRate">Interest Rate (%)</label>
+            <input type="number" id="interestRate" step="0.01" min="0" placeholder="e.g., 12.25">
+        </div>
+
+        <div class="form-group">
+            <label for="emiAmt">EMI Amount (₹ INR)</label>
+            <input type="number" id="emiAmt" step="0.01" min="0" placeholder="0.00">
+        </div>
+
+        <div class="form-group">
+            <label for="tenureMonths">Tenure (Months / Total EMIs)</label>
+            <input type="number" id="tenureMonths" min="1" placeholder="e.g., 48" required>
+        </div>
+
+        <div class="form-group">
+            <label for="dateTaken">Date Loan Taken</label>
+            <input type="date" id="dateTaken" required>
+        </div>
+
+        <div class="form-group">
+            <label for="lastPaymentDate">Last Payment Date</label>
+            <input type="date" id="lastPaymentDate">
+        </div>
+
+        <div class="form-group conditional-field hidden" id="nextDueDateGroup">
+            <label for="nextDueDate">Next Due Date (Manual)</label>
+            <input type="date" id="nextDueDate">
+            <small>Available only when editing a bullet loan.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="emisPaid">EMIs Paid So Far</label>
+            <input type="number" id="emisPaid" min="0" value="0" required>
+        </div>
+
+        <div class="form-group">
+            <label for="totalInterestPaid">Total Interest Paid (₹ INR)</label>
+            <input type="number" id="totalInterestPaid" step="0.01" min="0" value="0" placeholder="0.00">
+        </div>
+
+        <div class="form-group">
+            <label for="loanStatus">Loan Status</label>
+            <select id="loanStatus" required>
+                <option value="Open" selected>Open</option>
+                <option value="Closed">Closed</option>
+            </select>
+        </div>
+
+        <!-- Conditional Fields: Shown ONLY for Gold Loan -->
+        <div class="form-group conditional-field hidden" id="goldItemsGroup">
+            <label for="goldItems">Number of Gold Items</label>
+            <input type="number" id="goldItems" min="1" placeholder="e.g., 4">
+        </div>
+
+        <div class="form-group conditional-field hidden" id="goldGramsGroup">
+            <label for="goldGrams">Total Gold Weight (Grams)</label>
+            <input type="number" id="goldGrams" step="0.01" min="0.1" placeholder="e.g., 38.5">
+        </div>
+
+        <!-- Conditional Field: Shown ONLY for Agriculture Loan -->
+        <div class="form-group conditional-field hidden" id="agriLandGroup">
+            <label for="landAreaDoc">Land Area / Doc Kept in Bank</label>
+            <input type="text" id="landAreaDoc" placeholder="e.g., 3.5 Acres (Passbook #402)">
+        </div>
+    </form>
+    <div id="loanFeedbackMsg" class="feedback"></div>
+</section>
+
+<!-- Loans Tabular Status with Type & Status Filters -->
+<section class="card">
+    <div class="table-header-bar">
+        <h2>Loans & EMI Status</h2>
+        <div class="filter-box">
+            <label for="loanFilterSelect">Type:</label>
+            <select id="loanFilterSelect">
+                <option value="ALL">All Loans</option>
+                {% for ltype in loan_types %}
+                <option value="{{ ltype }}">{{ ltype }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="statusFilterSelect">Status:</label>
+            <select id="statusFilterSelect">
+                <option value="ALL">All Status</option>
+                <option value="Open">Open</option>
+                <option value="Closed">Closed</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="loansTable">
+            <thead>
+                <tr id="loansTableHeaderRow"></tr>
+            </thead>
+            <tbody id="loansTableBody"></tbody>
+        </table>
+    </div>
+
+</section>
+
+<!-- Loan Pre-Closure Calculator Modal -->
+<div id="precloseModal" class="pc-modal-overlay" onclick="if (event.target === this) closePrecloseModal();">
+    <div class="pc-modal-card">
+        <div class="pc-modal-header">
+            <div>
+                <h3 class="pc-modal-title">
+                    Pre-Close Loan
+                    <span id="pcRecordNoLabel" class="pc-record-badge"></span>
+                </h3>
+                <p id="pcLenderSummary" class="pc-subtitle"></p>
+            </div>
+            <button type="button" onclick="closePrecloseModal()" class="pc-close-btn" title="Close">&times;</button>
+        </div>
+
+        <div class="pc-form-grid">
+            <div class="pc-field-group">
+                <label for="pcClosureDate">Pre-Closure Date</label>
+                <input type="date" id="pcClosureDate">
+            </div>
+            <div class="pc-field-group">
+                <label for="pcFundSource">Source of Funds</label>
+                <select id="pcFundSource">
+                    <option value="own">Own Funds (Savings / Bonus)</option>
+                    <option value="bt">Balance Transfer / Other Loan</option>
+                </select>
+            </div>
+            <div class="pc-field-group">
+                <label for="pcPenaltyPct">Foreclosure Fee (%)</label>
+                <input type="number" id="pcPenaltyPct" step="0.1" min="0" value="4.0">
+            </div>
+            <div class="pc-field-group">
+                <label for="pcGstPct">GST on Fee (%)</label>
+                <input type="number" id="pcGstPct" step="0.5" min="0" value="18">
+            </div>
+            <div class="pc-field-group pc-field-span-2">
+                <label for="pcOtherCharges">Other Charges / Manual Waiver (₹)</label>
+                <input type="number" id="pcOtherCharges" step="1" value="0">
+            </div>
+        </div>
+
+        <p id="pcWaiverHint" class="pc-hint-banner"></p>
+
+        <!-- Live Reactive Payoff Summary -->
+        <div class="pc-summary-box">
+            <div class="pc-summary-row">
+                <span>Outstanding Principal</span>
+                <strong id="pcOutPrincipal">₹ 0.00</strong>
+            </div>
+            <div class="pc-summary-row">
+                <span>Accrued Interest (<span id="pcDaysElapsed">0</span> days)</span>
+                <span id="pcAccruedInterest">₹ 0.00</span>
+            </div>
+            <div class="pc-summary-row">
+                <span>Foreclosure Fee + GST + Other</span>
+                <span id="pcFeeAndGst">₹ 0.00</span>
+            </div>
+            <div class="pc-summary-row">
+                <span>EMIs Completed Tag</span>
+                <span id="pcEmisTag" class="pc-emis-tag">-</span>
+            </div>
+            <hr class="pc-summary-divider">
+            <div class="pc-total-row">
+                <span>Total Amount to Pay</span>
+                <span id="pcTotalPayable" class="pc-total-amount">₹ 0.00</span>
+            </div>
+        </div>
+
+        <div class="pc-modal-footer">
+            <button type="button" onclick="closePrecloseModal()" class="pc-btn-cancel">Cancel</button>
+            <button type="button" id="pcConfirmBtn" onclick="submitLoanPreclosure()" class="pc-btn-confirm">Confirm Pre-Closure</button>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Trends & Graphs -->
+<section class="charts-grid">
+    <div class="card">
+        <h3>Loan Distribution by Category</h3>
+        <p class="loan-chart-note">Original loan amounts for loans taken in the selected period.</p>
+        <canvas id="loanCategoryDoughnutChart"></canvas>
+    </div>
+    <div class="card">
+        <h3>EMI Repayment Progress</h3>
+        <p class="loan-chart-note">Progress for loans taken in the selected period.</p>
+        <canvas id="loanProgressBarChart"></canvas>
+    </div>
+</section>
+{% endblock %}

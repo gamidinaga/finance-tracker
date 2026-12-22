@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Incomes{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}?v=4"></script>
+<script src="{{ url_for('static', filename='js/incomes.js') }}?v=6"></script>
+{% endblock %}
+
+{% block content %}
+<div class="file-badge period-bar">
+    <div>
+        Active Period: <strong id="currentMonthBadge">Loading...</strong> &nbsp;|&nbsp;
+        Active Storage: <strong id="activeFilePath">Loading...</strong>
+    </div>
+    <div class="period-controls">
+        <label for="incYearSelect" class="period-label">Year:</label>
+        <select id="incYearSelect" class="period-select"></select>
+
+        <label for="incMonthSelect" class="period-label">Month:</label>
+        <select id="incMonthSelect" class="period-select">
+            <option value="January">January</option>
+            <option value="February">February</option>
+            <option value="March">March</option>
+            <option value="April">April</option>
+            <option value="May">May</option>
+            <option value="June">June</option>
+            <option value="July">July</option>
+            <option value="August">August</option>
+            <option value="September">September</option>
+            <option value="October">October</option>
+            <option value="November">November</option>
+            <option value="December">December</option>
+        </select>
+
+        <label for="incCurrencyFilter" class="period-label">View Currency:</label>
+        <select id="incCurrencyFilter" class="period-select">
+            <option value="ALL">All Currencies</option>
+            <option value="MYR" selected>MYR (RM)</option>
+            <option value="INR">INR (₹)</option>
+        </select>
+    </div>
+</div>
+
+
+<!-- KPI Summary Cards -->
+<section class="kpi-grid">
+    <div class="kpi-card kpi-monthly">
+        <div class="kpi-header">
+            <span class="kpi-label">Monthly Income (MYR)</span>
+            <span class="kpi-icon kpi-icon-green">RM</span>
+        </div>
+        <strong class="kpi-value" id="monthlyTotalMYR">RM 0.00</strong>
+        <span class="kpi-subtext">Selected month Ringgit inflow</span>
+    </div>
+
+    <div class="kpi-card kpi-monthly-inr">
+        <div class="kpi-header">
+            <span class="kpi-label">Monthly Income (INR)</span>
+            <span class="kpi-icon kpi-icon-amber">₹</span>
+        </div>
+        <strong class="kpi-value inr" id="monthlyTotalINR">₹ 0.00</strong>
+        <span class="kpi-subtext">Selected month Rupee inflow</span>
+    </div>
+
+    <div class="kpi-card kpi-yearly">
+        <div class="kpi-header">
+            <span class="kpi-label">Yearly Income MYR (<span id="yearlyYearLabelMYR">2026</span>)</span>
+            <span class="kpi-icon kpi-icon-blue">RM</span>
+        </div>
+        <strong class="kpi-value yearly" id="yearlyTotalMYR">RM 0.00</strong>
+        <span class="kpi-subtext">Cumulative annual Ringgit inflow</span>
+    </div>
+
+    <div class="kpi-card kpi-yearly-inr">
+        <div class="kpi-header">
+            <span class="kpi-label">Yearly Income INR (<span id="yearlyYearLabelINR">2026</span>)</span>
+            <span class="kpi-icon kpi-icon-purple">₹</span>
+        </div>
+        <strong class="kpi-value yearly-inr" id="yearlyTotalINR">₹ 0.00</strong>
+        <span class="kpi-subtext">Cumulative annual Rupee inflow</span>
+    </div>
+</section>
+
+
+<!-- Module 2: Income Entry Form -->
+<section class="card">
+    <h2 id="incomeFormTitle">Log Income Entry</h2>
+    <form id="incomeForm" class="form-grid">
+        <input type="hidden" id="editIncomeId" value="">
+        <div class="form-group">
+            <label for="incType">Income Type</label>
+            <select id="incType" required>
+                <option value="" disabled selected>Select income source...</option>
+                {% for itype in income_types %}
+                <option value="{{ itype }}">{{ itype }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="incAmount">Amount Earned</label>
+            <input type="number" id="incAmount" step="0.01" min="0.01" placeholder="0.00" required>
+        </div> 
+
+        <div class="form-group">
+            <label for="incCurrency">Currency</label>
+            <select id="incCurrency" required>
+                <option value="MYR" selected>MYR (RM)</option>
+                <option value="INR">INR (₹)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="incMonth">Income Earned Month</label>
+            <select id="incMonth" required></select>
+        </div>
+
+        <div class="form-group">
+            <label for="incDate">Date Received</label>
+            <input type="date" id="incDate" required>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="saveIncBtn" class="btn btn-primary">Save</button>
+            <button type="button" id="clearIncBtn" class="btn btn-secondary">Clear</button>
+        </div>
+
+    </form>
+    <div id="incFeedbackMsg" class="feedback"></div>
+</section>
+
+<!-- Monthly Tabular Status -->
+<section class="card">
+    <h2>Monthly Incomes Breakdown</h2>
+    <div class="table-wrapper">
+        <table id="incomesTable">
+            <thead>
+                <tr id="incomesTableHeaderRow">
+                    <th aria-sort="none"><button type="button" class="table-sort-btn" data-sort-key="ID">ID <span aria-hidden="true">↕</span></button></th>
+                    <th aria-sort="none"><button type="button" class="table-sort-btn" data-sort-key="Income_Type">Income Type <span aria-hidden="true">↕</span></button></th>
+                    <th aria-sort="none"><button type="button" class="table-sort-btn" data-sort-key="Currency">Currency <span aria-hidden="true">↕</span></button></th>
+                    <th aria-sort="none"><button type="button" class="table-sort-btn" data-sort-key="Amount">Amount <span aria-hidden="true">↕</span></button></th>
+                    <th aria-sort="none"><button type="button" class="table-sort-btn" data-sort-key="Income_Month">Income Month <span aria-hidden="true">↕</span></button></th>
+                    <th aria-sort="none"><button type="button" class="table-sort-btn" data-sort-key="Date_Received">Date Received <span aria-hidden="true">↕</span></button></th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="incomesTableBody"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Bottom Trends & Graphs -->
+<section class="charts-grid">
+    <div class="card">
+        <h3>Income by Source</h3>
+        <div class="dual-donut-row">
+            <div class="donut-slot">
+                <div class="donut-slot-title">MYR (RM)</div>
+                <canvas id="incomeDoughnutChartMYR"></canvas>
+            </div>
+            <div class="donut-slot">
+                <div class="donut-slot-title">INR (₹)</div>
+                <canvas id="incomeDoughnutChartINR"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Month-by-Month Yearly Income</h3>
+        <canvas id="yearlyIncomeBarChart"></canvas>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker - Investments & Protection{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/investments.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="file-badge">
+    Module: <strong>7. Investments &amp; Protection</strong> &nbsp;|&nbsp;
+    Mode: <strong>UI Model Preview (Category 1 · Option 1)</strong>
+</div>
+
+<div class="inv-layout">
+    <!-- Left Card: Dynamic Entry Form -->
+    <div class="card">
+        <h3>Add Investment / Protection Plan</h3>
+        <p class="chart-subtitle">Select a category and sub-option to load its specific fields</p>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="invCategory">Category</label>
+                <select id="invCategory"></select>
+            </div>
+            <div class="form-group">
+                <label for="invSubOption">Option / Sub-Type</label>
+                <select id="invSubOption"></select>
+            </div>
+            <div class="form-group">
+                <label for="invCurrency">Currency</label>
+                <select id="invCurrency">
+                    <option value="MYR">MYR (RM)</option>
+                    <option value="INR">INR (₹)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="invTitle">Account / Plan Title</label>
+                <input type="text" id="invTitle" placeholder="e.g. Maybank Emergency Savings">
+            </div>
+        </div>
+
+        <!-- Dynamically Loaded Fields for Selected Category + Option -->
+        <div class="dynamic-section-box">
+            <div class="dynamic-section-title" id="dynamicSectionHeader">Specific Details</div>
+            <div class="form-grid" id="dynamicFieldsContainer"></div>
+        </div>
+
+        <div class="form-actions inv-actions">
+            <button type="button" class="btn btn-primary" id="btnPreviewCard">Update Card Preview</button>
+            <button type="button" class="btn btn-secondary" id="btnResetForm">Reset</button>
+        </div>
+    </div>
+
+    <!-- Right Card: Live 3D Glass Card Preview -->
+    <div class="card">
+        <h3>Live Card Preview</h3>
+        <p class="chart-subtitle">How this entry will appear in your portfolio</p>
+        <div id="livePreviewArea"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/investments.js') }}"></script>
+{% endblock %}

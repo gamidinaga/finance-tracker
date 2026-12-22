@@ -1,0 +1,27 @@
+# Python bytecode & cache (excludes your __pycache__ folder)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables & secrets (e.g., email/SMS credentials for loan_reminder_service)
+.env
+*.env
+
+# Local databases & test/pytest caches
+*.db
+*.sqlite3
+.pytest_cache/
+.coverage
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+historic_data/*

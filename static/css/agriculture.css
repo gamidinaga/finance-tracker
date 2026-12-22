@@ -1,0 +1,997 @@
+.agriculture-page {
+    display: grid;
+    gap: 20px;
+}
+
+.agriculture-season-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
+    align-items: center;
+    gap: 28px;
+    padding: 24px 28px;
+}
+
+.agriculture-current-label {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: #64748b;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.agriculture-current h2 {
+    margin-bottom: 8px;
+    color: #1e293b;
+    font-size: 1.4rem;
+}
+
+.agriculture-muted {
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.agriculture-season-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-top: 16px;
+}
+
+.agriculture-status {
+    padding: 6px 10px;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.agriculture-status.is-active {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+
+.agriculture-meta-note {
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.agriculture-season-selectors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.agriculture-season-selectors label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.agriculture-season-selectors select {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+}
+
+.agriculture-land-form {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) minmax(120px, 0.7fr) minmax(160px, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.agriculture-land-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.agriculture-land-form input:not([type="hidden"]) {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.agriculture-land-form select {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+}
+
+.agriculture-land-form-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.agriculture-land-form-actions .btn {
+    white-space: nowrap;
+}
+
+.agriculture-land-feedback {
+    min-height: 20px;
+    margin-bottom: 10px;
+    color: #166534;
+    font-size: 0.85rem;
+}
+
+.agriculture-land-feedback.error {
+    color: #b91c1c;
+}
+
+.agriculture-lands-table {
+    min-width: 800px;
+}
+
+.agriculture-lands-table th,
+.agriculture-lands-table td {
+    padding: 11px 13px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.agriculture-lands-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.agriculture-lands-table td {
+    color: #334155;
+    font-size: 0.88rem;
+}
+
+.agriculture-land-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.agriculture-land-actions button {
+    padding: 5px 9px;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.agriculture-land-edit {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.agriculture-land-delete {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.agriculture-records-panel {
+    padding: 22px 24px;
+}
+
+.agriculture-records-heading {
+    margin-bottom: 16px;
+}
+
+.agriculture-activity-form {
+    display: grid;
+    grid-template-columns:
+        minmax(145px, 0.8fr)
+        minmax(180px, 1.1fr)
+        minmax(130px, 0.8fr)
+        minmax(180px, 1.2fr)
+        minmax(145px, 0.8fr)
+        auto;
+    align-items: end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.agriculture-activity-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.agriculture-activity-form input,
+.agriculture-activity-form select {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+}
+
+.agriculture-activity-form-actions {
+    display: flex;
+    align-items: end;
+}
+
+.agriculture-activity-form-actions .btn {
+    min-height: 40px;
+    white-space: nowrap;
+}
+
+.agriculture-records-table {
+    min-width: 760px;
+}
+
+.agriculture-records-table th,
+.agriculture-records-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.agriculture-records-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.agriculture-records-table td {
+    color: #334155;
+    font-size: 0.88rem;
+}
+
+.agriculture-empty-state {
+    padding: 28px 14px !important;
+    color: #64748b !important;
+    text-align: center !important;
+}
+
+.agriculture-settlement-panel {
+    padding: 20px 24px;
+}
+
+.agriculture-disclosure-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.agriculture-disclosure-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.agriculture-disclosure-toggle > span:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.agriculture-disclosure-toggle .agriculture-current-label {
+    margin-bottom: 0;
+}
+
+.agriculture-disclosure-toggle h3 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 1.15rem;
+}
+
+.agriculture-settlement-season {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.agriculture-toggle-arrow {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    align-items: center;
+    justify-content: center;
+    color: #475569;
+}
+
+.agriculture-toggle-arrow::before {
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    content: "";
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 150ms ease;
+}
+
+.agriculture-disclosure-panel[open] .agriculture-toggle-arrow::before {
+    transform: translateY(2px) rotate(225deg);
+}
+
+.agriculture-disclosure-toggle:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 4px;
+}
+
+.agriculture-disclosure-content {
+    margin-top: 16px;
+}
+
+.agriculture-settlement-content {
+    display: grid;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.agriculture-settlement-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 12px;
+}
+
+.agriculture-settlement-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.agriculture-settlement-metric span,
+.agriculture-settlement-metric small {
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.agriculture-settlement-metric strong {
+    color: #1e293b;
+    font-size: 1.15rem;
+}
+
+.agriculture-net-metric {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+
+.agriculture-net-metric strong {
+    color: #166534;
+}
+
+.agriculture-settlement-block {
+    display: grid;
+    gap: 10px;
+}
+
+.agriculture-settlement-block h3 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 1rem;
+}
+
+.agriculture-harvest-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    align-items: end;
+    gap: 12px;
+}
+
+.agriculture-harvest-form label,
+.agriculture-harvest-gross-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.agriculture-harvest-form input,
+.agriculture-harvest-form select {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+}
+
+.agriculture-harvest-gross-preview output {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    color: #166534;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.agriculture-harvest-form-actions {
+    display: flex;
+    align-items: end;
+}
+
+.agriculture-harvest-form-actions .btn {
+    min-height: 40px;
+    white-space: nowrap;
+}
+
+.agriculture-harvest-table {
+    min-width: 950px;
+}
+
+.agriculture-land-summary-table {
+    min-width: 800px;
+}
+
+.agriculture-harvest-table th,
+.agriculture-harvest-table td,
+.agriculture-land-summary-table th,
+.agriculture-land-summary-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.agriculture-harvest-table th,
+.agriculture-land-summary-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.82rem;
+}
+
+.agriculture-harvest-table td,
+.agriculture-land-summary-table td {
+    color: #334155;
+    font-size: 0.87rem;
+}
+
+.agriculture-land-summary-table tfoot td {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.agriculture-settlement-note {
+    padding-left: 10px;
+    border-left: 3px solid #2563eb;
+    color: #64748b;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.agriculture-yearly-preview {
+    display: grid;
+    gap: 14px;
+}
+
+.agriculture-yearly-preview-heading {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+}
+
+.agriculture-yearly-preview-heading .agriculture-current-label {
+    margin-bottom: 4px;
+}
+
+.agriculture-yearly-preview-heading h2 {
+    margin: 0 0 4px;
+    color: #1e293b;
+    font-size: 1.15rem;
+}
+
+.agriculture-yearly-preview-heading p {
+    margin: 0;
+}
+
+.agriculture-yearly-preview-heading .btn {
+    white-space: nowrap;
+}
+
+.agriculture-yearly-preview-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 10px;
+}
+
+.agriculture-yearly-preview-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 11px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: #f8fafc;
+}
+
+.agriculture-yearly-preview-metric span {
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.agriculture-yearly-preview-metric strong {
+    color: #1e293b;
+    font-size: 1.05rem;
+}
+
+.agriculture-yearly-preview-net {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+
+.agriculture-yearly-preview-net strong {
+    color: #166534;
+}
+
+.agriculture-yearly-preview .agriculture-land-feedback {
+    min-height: 0;
+    margin: 0;
+}
+
+.agriculture-year-summary-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    display: none;
+    width: min(1100px, calc(100vw - 32px));
+    max-width: 1100px;
+    max-height: min(92vh, 900px);
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    background: #fff;
+    color: #1e293b;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+    font: inherit;
+}
+
+.agriculture-year-summary-dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+.agriculture-year-summary-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.62);
+}
+
+.agriculture-year-summary-dialog-header {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 0;
+    background: #fff;
+    color: #1e293b;
+    box-shadow: none;
+}
+
+.agriculture-year-summary-dialog-header .agriculture-current-label {
+    margin-bottom: 4px;
+}
+
+.agriculture-year-summary-dialog-header h2 {
+    margin: 0 0 5px;
+    color: #1e293b;
+    font-size: 1.25rem;
+}
+
+.agriculture-year-summary-dialog-header p {
+    margin: 0;
+}
+
+.agriculture-year-summary-close {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.agriculture-year-summary-close:hover {
+    background: #f1f5f9;
+}
+
+.agriculture-year-summary-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.agriculture-year-summary-control-btn {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.agriculture-year-summary-control-btn:hover {
+    background: #f1f5f9;
+}
+
+.agriculture-year-summary-control-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+/* Maximized state */
+.agriculture-year-summary-dialog.is-maximized {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border: 0;
+    border-radius: 0;
+}
+
+/* Minimized state (docked to bottom-right) */
+.agriculture-year-summary-dialog.is-minimized {
+    inset: auto 20px 20px auto;
+    margin: 0;
+    width: 340px;
+    height: auto;
+    max-height: none;
+}
+
+.agriculture-year-summary-dialog.is-minimized .agriculture-year-summary-dialog-header {
+    padding: 14px 16px;
+    border-bottom: 0;
+}
+
+.agriculture-year-summary-dialog.is-minimized .agriculture-year-summary-dialog-content,
+.agriculture-year-summary-dialog.is-minimized .agriculture-muted,
+.agriculture-year-summary-dialog.is-minimized .agriculture-current-label {
+    display: none;
+}
+
+
+.agriculture-year-summary-close:focus-visible,
+.agriculture-year-land-details summary:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.agriculture-year-summary-dialog-content {
+    display: grid;
+    gap: 20px;
+    overflow-y: auto;
+    padding: 20px 24px 24px;
+}
+
+.agriculture-year-summary-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+}
+
+.agriculture-year-summary-block {
+    display: grid;
+    gap: 10px;
+}
+
+.agriculture-year-summary-block h3 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 1rem;
+}
+
+.agriculture-year-summary-table {
+    min-width: 830px;
+}
+
+.agriculture-year-summary-table th,
+.agriculture-year-summary-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.agriculture-year-summary-table th:first-child,
+.agriculture-year-summary-table td:first-child {
+    text-align: left;
+}
+
+.agriculture-year-summary-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.82rem;
+}
+
+.agriculture-year-summary-table td {
+    color: #334155;
+    font-size: 0.86rem;
+}
+
+.agriculture-year-summary-table tfoot td {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.agriculture-year-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    color: #475569;
+    font-size: 0.82rem;
+}
+
+.agriculture-year-chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.agriculture-year-chart-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.agriculture-year-chart-swatch.expenses,
+.agriculture-year-chart-bar.expenses {
+    background: #c17a00;
+}
+
+.agriculture-year-chart-swatch.gross,
+.agriculture-year-chart-bar.gross {
+    background: #2677c9;
+}
+
+.agriculture-year-chart-swatch.net,
+.agriculture-year-chart-bar.net {
+    background: #388a34;
+}
+
+.agriculture-year-chart {
+    display: grid;
+    gap: 14px;
+}
+
+.agriculture-year-chart-row {
+    display: grid;
+    grid-template-columns: minmax(115px, 150px) minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: start;
+}
+
+.agriculture-year-chart-season {
+    padding-top: 3px;
+    color: #334155;
+    font-size: 0.88rem;
+}
+
+.agriculture-year-chart-measures {
+    display: grid;
+    gap: 7px;
+}
+
+.agriculture-year-chart-measure {
+    display: grid;
+    grid-template-columns: 76px minmax(80px, 1fr) minmax(92px, auto);
+    gap: 8px;
+    align-items: center;
+    font-size: 0.82rem;
+}
+
+.agriculture-year-chart-label,
+.agriculture-year-chart-value {
+    color: #64748b;
+}
+
+.agriculture-year-chart-value {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.agriculture-year-chart-track {
+    position: relative;
+    display: block;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #f1f5f9;
+}
+
+.agriculture-year-chart-track::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1px solid #94a3b8;
+    content: "";
+}
+
+.agriculture-year-chart-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-radius: 0 999px 999px 0;
+}
+
+.agriculture-year-chart-bar.is-negative {
+    right: 50%;
+    left: auto;
+    border-radius: 999px 0 0 999px;
+    background: #b91c1c;
+}
+
+.agriculture-year-chart-error {
+    margin: 0;
+    color: #b91c1c;
+}
+
+.agriculture-year-land-details {
+    display: grid;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.agriculture-year-land-details summary {
+    color: #334155;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.agriculture-year-land-details .table-wrapper {
+    margin-top: 12px;
+}
+
+@media (max-width: 1000px) {
+    .agriculture-activity-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .agriculture-harvest-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .agriculture-season-panel {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        padding: 20px;
+    }
+
+    .agriculture-land-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .agriculture-activity-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .agriculture-records-panel {
+        padding: 18px;
+    }
+
+    .agriculture-settlement-panel {
+        padding: 18px;
+    }
+
+    .agriculture-year-summary-dialog:not(.is-maximized):not(.is-minimized) {
+        width: calc(100vw - 16px);
+        max-height: 94vh;
+        border-radius: 8px;
+    }
+
+
+    .agriculture-year-summary-dialog-header {
+        padding: 16px;
+    }
+
+    .agriculture-year-summary-dialog-content {
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .agriculture-harvest-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .agriculture-season-selectors {
+        grid-template-columns: 1fr;
+    }
+
+    .agriculture-land-form {
+        grid-template-columns: 1fr;
+    }
+
+    .agriculture-activity-form {
+        grid-template-columns: 1fr;
+    }
+
+    .agriculture-harvest-form {
+        grid-template-columns: 1fr;
+    }
+
+    .agriculture-yearly-preview-heading {
+        align-items: flex-start;
+    }
+
+    .agriculture-year-chart-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .agriculture-year-chart-measure {
+        grid-template-columns: 56px minmax(55px, 1fr) minmax(78px, auto);
+        gap: 6px;
+        font-size: 0.76rem;
+    }
+}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Personal Finance Tracker - Land Details{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/loans.css') }}">{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/lands.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="file-badge">Fixed Master File: <strong id="activeFilePath">Loading...</strong></div>
+
+<section class="card">
+    <div class="table-header-bar">
+        <h2 id="landFormTitle">Add New Land Record</h2>
+        <div class="form-actions">
+            <button type="submit" form="landForm" id="saveLandBtn" class="btn btn-primary">Save Land</button>
+            <button type="button" id="clearLandBtn" class="btn btn-secondary">Clear / Cancel</button>
+        </div>
+    </div>
+
+    <form id="landForm" class="form-grid">
+        <input type="hidden" id="editLandId" value="">
+        <div class="form-group">
+            <label for="landType">Land Type</label>
+            <select id="landType" required>
+                {% for ltype in land_types %}<option value="{{ ltype }}">{{ ltype }}</option>{% endfor %}
+            </select>
+        </div>
+		<div class="form-group">
+         <label for="acquisitionType">Acquisition Type</label>
+         <select id="acquisitionType" required>
+             {% for atype in land_acquisition_types %}
+             <option value="{{ atype }}">{{ atype }}</option>
+             {% endfor %}
+         </select>
+        </div>
+
+        <div class="form-group"><label for="landSeller">Land Seller / Old Owner</label><input type="text" id="landSeller" required></div>
+        <div class="form-group"><label for="landBuyer">Land Buyer / New Owner</label><input type="text" id="landBuyer" required></div>
+        <div class="form-group"><label for="landAreaAcres">Land Area (Acres)</label><input type="number" id="landAreaAcres" step="0.0001" min="0.0001" required></div>
+        <div class="form-group"><label for="acctNoAct">Acct No (Act)</label><input type="text" id="acctNoAct"></div>
+        <div class="form-group"><label for="acctNoChanged">Acct No (Changed)</label><input type="text" id="acctNoChanged"></div>
+        <div class="form-group"><label for="surveyNo">Survey No</label><input type="text" id="surveyNo" required></div>
+        <div class="form-group"><label for="registerDate">Register Date</label><input type="date" id="registerDate" required></div>
+        <div class="form-group"><label for="registerOffice">Register Office</label><input type="text" id="registerOffice"></div>
+        <div class="form-group"><label for="witnessName">Witness at Time of Buy</label><input type="text" id="witnessName"></div>
+        <div class="form-group"><label for="costOfLandAlone">Cost of Land Alone (₹)</label><input type="number" id="costOfLandAlone" step="0.01" min="0" required></div>
+        <div class="form-group"><label for="costPerCentPreview">Cost / Cent (₹ Auto)</label><input type="text" id="costPerCentPreview" readonly style="background:#f1f5f9;font-weight:600;"></div>
+        <div class="form-group"><label for="govValue">Gov Value (₹)</label><input type="number" id="govValue" step="0.01" min="0"></div>
+        <div class="form-group"><label for="regChargesPct">Reg Charges (%)</label><input type="number" id="regChargesPct" step="0.01" min="0"></div>
+        <div class="form-group"><label for="registerCharges">Register Charges (₹)</label><input type="number" id="registerCharges" step="0.01" min="0"></div>
+        <div class="form-group"><label for="otherExpenses">Other Expenses (₹)</label><input type="number" id="otherExpenses" step="0.01" min="0" value="0"></div>
+        <div class="form-group"><label for="totalLandCostPreview">Total Cost (₹ Auto)</label><input type="text" id="totalLandCostPreview" readonly style="background:#ecfdf5;color:#166534;font-weight:700;"></div>
+    </form>
+    <div id="landFeedbackMsg" class="feedback"></div>
+</section>
+<!-- Land Records Table with Type Filter -->
+<section class="card">
+    <div class="table-header-bar">
+        <h2>Registered Land & Property Records</h2>
+        <div class="filter-box">
+            <label for="landTypeFilter">Filter by Land Type:</label>
+            <select id="landTypeFilter">
+                <option value="ALL">All Land Types</option>
+                {% for ltype in land_types %}
+                <option value="{{ ltype }}">{{ ltype }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="landsTable">
+            <thead>
+                <tr>
+                    <th>Land ID</th>
+                    <th>Land Type</th>
+					<th>Acquisition</th>
+                    <th>Seller / Old Owner</th>
+                    <th>Buyer / New Owner</th>
+                    <th>Area (Acres / Cents)</th>
+                    <th>Acct (Act)</th>
+                    <th>Acct (Changed)</th>
+                    <th>Survey No</th>
+                    <th>Reg Date</th>
+                    <th>Cost of Land (₹)</th>
+                    <th>Cost / Cent (₹)</th>
+                    <th>Gov Value (₹)</th>
+                    <th>Reg %</th>
+                    <th>Reg Charges (₹)</th>
+                    <th>Other Exp (₹)</th>
+                    <th>Total Cost (₹)</th>
+                    <th>Witness</th>
+                    <th>Reg Office</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="landsTableBody"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Bottom Trends & Graphs -->
+<section class="charts-grid">
+    <div class="card">
+        <h3>Total Land Investment by Category</h3>
+        <canvas id="landCategoryDoughnutChart"></canvas>
+    </div>
+    <div class="card">
+        <h3>Total Cost by Property (₹ INR)</h3>
+        <canvas id="landCostBarChart"></canvas>
+    </div>
+</section>
+{% endblock %}

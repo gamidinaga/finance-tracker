@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Personal Finance Manager{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Personal Finance Manager</h1>
+            <nav class="module-nav">
+                <a href="/dashboard" class="{% if active_page == 'dashboard' %}active{% endif %}">1. Master Overview</a>
+                <a href="/" class="{% if active_page == 'expenses' %}active{% endif %}">2. Daily Expenses</a>
+                <a href="/incomes" class="{% if active_page == 'incomes' %}active{% endif %}">3. Incomes</a>
+                <a href="/loans" class="{% if active_page == 'loans' %}active{% endif %}">4. Loans</a>
+				<a href="/lands" class="{% if active_page == 'lands' %}active{% endif %}">5. Land Details</a>
+				<a href="/taxes" class="{% if active_page == 'taxes' %}active{% endif %}">6. Property Taxes</a>
+                <a href="#" class="{% if active_page == 'investments' %}active{% endif %}" disabled>7. Investments</a>
+                <a href="/savings-goals" class="{% if active_page == 'savings_goals' %}active{% endif %}">8. Savings &amp; Reminders</a>
+                <a href="/agriculture" class="{% if active_page == 'agriculture' %}active{% endif %}">9. Agriculture</a>
+                <!-- Future modules will be added right here in ONE place -->
+            </nav>
+        </header>
+
+        {% block content %}{% endblock %}
+    </div>
+
+    {% block extra_js %}{% endblock %}
+
+        <script>
+        function sendHeartbeat() {
+            fetch("/api/heartbeat", { method: "POST", keepalive: true }).catch(() => {});
+        }
+
+        // Ping immediately on load, every 30s, and whenever returning to this tab
+        sendHeartbeat();
+        setInterval(sendHeartbeat, 30000);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+                sendHeartbeat();
+            }
+        });
+
+        // Notify backend if window is being closed (if another tab is open, its heartbeat keeps server alive)
+        window.addEventListener("pagehide", () => {
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon("/api/shutdown");
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+When the application fails to start or shows unexpected data, run these checks in PowerShell from the project folder using its virtual environment:
+====================================================
+
+1)Check Application Imports:
+-------------------------------------------
+   .\.venv\Scripts\python.exe -c "import app"
+          
+          Running this command prints import or syntax errors with the exact file and line number.
+		  
+2)Inspect Raw Excel Data Directly (Bypassing the UI):
+-----------------------------------------------------
+   .\.venv\Scripts\python.exe -c "import os, openpyxl, excel_service; path=os.path.join(excel_service.BASE_DATA_DIR, 'Land_Details.xlsx'); wb=openpyxl.load_workbook(path); ws=wb.active; print(list(ws.iter_rows(min_row=1, max_row=3, values_only=True)))"
+          When a table shows unexpected values, checking the Excel file with openpyxl tells you right away whether the data is wrong in the file 
+		  or only formatted wrong in JavaScript.
+		  
+		  
+3)Test Backend Functions in Isolation (Without Touching Real Files):
+-------------------------------------------------------------------
+   .\.venv\Scripts\python.exe -c "import excel_service; print(excel_service._safe_float('1.10 Acre'))"
+   
+          Calling a single function with dummy inputs proves whether your logic works before it ever touches your real Excel workbook.
+		  
+		  
+
+4)Verify Which Code Is Actually Saved on Disk (inspect.getsource):
+------------------------------------------------------------------
+   .\.venv\Scripts\python.exe -c "import inspect, excel_service; print(inspect.getsource(excel_service.get_lands_summary))"
+   
+          After copy-pasting edits, duplicate function blocks or missing lines can hide in long files. Python's inspect module prints the exact function body Python is executing.
+		  
+
+5)Restart the Server and Refresh the Browser:
+---------------------------------------------------
+    Press Ctrl+C in the server terminal, then start the application again.
+     
+         The launcher opens a server terminal so startup errors remain visible. Refresh the browser after the server restarts.	 
